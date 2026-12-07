@@ -649,30 +649,49 @@ export function MeatFlowProvider({ children }) {
   useEffect(() => {
     if (!isAuthenticated || !hasPendingUpiBills) return undefined;
     let cancelled = false;
-    const timer = window.setInterval(async () => {
-      for (const bill of pendingUpiBillsRef.current) {
-        if (cancelled) break;
-        try {
-          const res = await checkUpiQrStatus(bill.intent.id);
-          if (cancelled || !res) continue;
+    let inFlight = false;
+    const pollAll = async () => {
+      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
+      const bills = pendingUpiBillsRef.current;
+      if (bills.length === 0) return;
+      inFlight = true;
+      try {
+        let shouldRefreshExpired = false;
+        const results = await Promise.allSettled(
+          bills.map(async (bill) => ({ bill, res: await checkUpiQrStatus(bill.intent.id) }))
+        );
+        if (cancelled) return;
+        for (const item of results) {
+          if (item.status !== 'fulfilled') continue;
+          const { bill, res } = item.value;
+          if (!res) continue;
           if (res.status === 'PAID') {
             await finalizePaidUpiBill(res, bill);
           } else if (res.status === 'EXPIRED' || res.status === 'CANCELLED') {
             setPendingUpiBills((prev) => prev.filter((b) => b.intent.id !== bill.intent.id));
             if (res.status === 'EXPIRED') {
-              await refreshPendingUpiBills();
+              shouldRefreshExpired = true;
             }
           }
-        } catch {
-          // ignore transient poll error; retries on next tick
         }
+        if (shouldRefreshExpired && !cancelled) {
+          await refreshPendingUpiBills();
+        }
+      } finally {
+        inFlight = false;
       }
-    }, 2000);
+    };
+    const timer = window.setInterval(pollAll, 2000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') pollAll();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [isAuthenticated, hasPendingUpiBills, checkUpiQrStatus, finalizePaidUpiBill]);
+  }, [isAuthenticated, hasPendingUpiBills, checkUpiQrStatus, finalizePaidUpiBill, refreshPendingUpiBills]);
 
   const simulateUpiQrPaid = async (intentId, utrRef) => {
     const res = await runMutation(

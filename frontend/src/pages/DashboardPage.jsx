@@ -980,10 +980,10 @@ export default function DashboardPage() {
       {/* Detail Modal */}
       {detailModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg"
           onClick={(e) => e.target === e.currentTarget && setDetailModal(null)}
         >
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-md">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
             <div className="flex items-start justify-between gap-md">
               <div>
                 <h3 className="font-headline text-headline-md text-on-surface">{detailModal.title}</h3>
@@ -1020,10 +1020,10 @@ export default function DashboardPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="chicken-api-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/55 p-lg"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/55 p-md sm:p-lg"
           onClick={(e) => e.target === e.currentTarget && closeApiModal()}
         >
-          <div className="bg-surface border border-border rounded-md w-full max-w-3xl p-xl shadow-xl flex flex-col gap-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-3xl max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-lg">
             <div className="flex items-start justify-between gap-md pb-md border-b border-border">
               <div className="flex flex-col gap-xs">
                 <div className="flex flex-wrap items-center gap-sm">

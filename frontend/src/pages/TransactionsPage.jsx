@@ -59,7 +59,7 @@ export default function TransactionsPage() {
       title="Transactions & Payments"
       headerRight={<span className="text-label-md text-on-surface-muted tabular-nums">{formatTodayIST()}</span>}
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div>
           <h1 className="font-headline text-headline-lg text-on-surface">
             Transactions &amp; Payment Ledger
@@ -225,10 +225,10 @@ export default function TransactionsPage() {
 
       {selectedTxn && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg"
           onClick={(e) => e.target === e.currentTarget && setSelectedTxn(null)}
         >
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-md">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
             <div className="flex items-start justify-between border-b border-border pb-sm">
               <div>
                 <span className="font-mono text-mono-sm text-primary">{selectedTxn.txnId}</span>

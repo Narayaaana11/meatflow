@@ -63,6 +63,7 @@ export default function AppShell({ title, headerRight, children }) {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        setSidebarOpen(false);
         setQuickCreateOpen(false);
         setUserMenuOpen(false);
         setSearchQuery('');
@@ -293,21 +294,21 @@ export default function AppShell({ title, headerRight, children }) {
       {/* Main Workspace Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Navigation Bar (60px sticky) */}
-        <header className="sticky top-0 z-20 h-[60px] bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-md">
-          <div className="flex items-center gap-md min-w-0">
+        <header className="sticky top-0 z-20 h-[60px] bg-surface border-b border-border px-md sm:px-lg lg:px-xl flex items-center justify-between gap-sm sm:gap-md">
+          <div className="flex items-center gap-sm sm:gap-md min-w-0">
             <button
               type="button"
-              className="lg:hidden p-sm rounded-sm border border-border text-on-surface hover:bg-surface-muted"
+              className="lg:hidden min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-sm border border-border text-on-surface hover:bg-surface-muted shrink-0"
               aria-label="Open navigation"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu className="w-4 h-4" />
             </button>
 
-            <div className="hidden sm:flex items-center gap-sm min-w-0">
-              <span className="font-headline text-headline-sm text-on-surface truncate">
-                {shop.name}
-                {title ? ` · ${title}` : ''}
+            <div className="flex items-center gap-sm min-w-0">
+              <span className="font-headline text-label-lg sm:text-headline-sm text-on-surface truncate">
+                {title || shop.name}
+                {title && shop.name ? <span className="hidden sm:inline font-normal text-on-surface-muted"> · {shop.name}</span> : null}
               </span>
             </div>
           </div>
@@ -515,7 +516,7 @@ export default function AppShell({ title, headerRight, children }) {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-lg right-lg z-50 flex items-center gap-sm bg-on-surface text-surface px-lg py-md rounded-sm shadow-lg">
+        <div className="fixed bottom-lg right-lg left-lg sm:left-auto sm:max-w-md z-50 flex items-center gap-sm bg-on-surface text-surface px-lg py-md rounded-sm shadow-lg">
           <Info className="w-4 h-4 text-primary-soft shrink-0" aria-hidden="true" />
           <span className="text-body-sm">{toast}</span>
         </div>

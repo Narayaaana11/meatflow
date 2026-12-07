@@ -289,7 +289,7 @@ export default function CrmAnalyticsPage() {
           </div>
         </header>
 
-        <main id="overview" className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+        <main id="overview" className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
           {/* Header */}
           <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
             <div>
@@ -593,8 +593,8 @@ export default function CrmAnalyticsPage() {
 
       {/* Add Lead Modal */}
       {addModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
             <div className="flex items-center justify-between">
               <h3 className="font-headline text-headline-md text-on-surface">Add new shop lead</h3>
               <button

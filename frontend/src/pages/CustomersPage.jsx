@@ -28,7 +28,7 @@ export default function CustomersPage() {
         </button>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <h1 className="font-headline text-headline-lg text-on-surface">
           Customer Directory &amp; Credit Accounts
         </h1>
@@ -122,8 +122,8 @@ export default function CustomersPage() {
       </main>
 
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">Add Customer Account</h2>
             <input
               type="text"
@@ -173,8 +173,8 @@ export default function CustomersPage() {
         </div>
       )}
       {collectTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-sm p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-sm max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">
               Collect Credit · {collectTarget.name}
             </h2>

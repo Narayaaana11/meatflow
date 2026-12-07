@@ -68,7 +68,7 @@ async function refreshAccessToken() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, idempotent = false, skipAuth = false } = options;
+  const { method = 'GET', body, idempotent = false, skipAuth = false, timeoutMs = 20000 } = options;
   const headers = {
     'X-Client-Platform': 'web',
   };
@@ -89,26 +89,45 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  let res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  const doFetch = async (reqHeaders) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: reqHeaders,
+        signal: controller.signal,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        throw new Error('Request timed out. Please check your connection and try again.');
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  let res = await doFetch(headers);
 
   if (res.status === 401 && !skipAuth) {
     const newAccessToken = await refreshAccessToken();
     if (newAccessToken) {
       headers.Authorization = `Bearer ${newAccessToken}`;
-      res = await fetch(`${API_BASE}${path}`, {
-        method,
-        headers,
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      });
+      res = await doFetch(headers);
     }
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
+  let data = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: res.ok ? 'Unexpected server response' : `Server error (${res.status})` };
+    }
+  }
 
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`);

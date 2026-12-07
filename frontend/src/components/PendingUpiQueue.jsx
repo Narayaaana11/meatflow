@@ -299,8 +299,11 @@ export default function PendingUpiQueue({
 
       {/* Inspect QR / Confirm Modal */}
       {inspectUpiBill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/60 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-md">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/60 p-md sm:p-lg"
+          onClick={(e) => e.target === e.currentTarget && setInspectUpiBill(null)}
+        >
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
             <div className="flex items-start justify-between gap-md">
               <div>
                 <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-soft text-on-info-soft text-label-sm font-label">
@@ -387,13 +390,13 @@ export default function PendingUpiQueue({
               <span className="text-label-sm text-on-surface-muted">
                 Manual / Test Credit Confirmation
               </span>
-              <div className="flex gap-xs">
+              <div className="flex flex-col sm:flex-row gap-xs">
                 <input
                   type="text"
                   value={upiUtrInput}
                   onChange={(e) => setUpiUtrInput(e.target.value)}
                   placeholder="Optional UTR / Ref #"
-                  className="flex-1 px-sm py-xs rounded-xs border border-border bg-background text-body-sm font-mono"
+                  className="flex-1 px-sm py-sm sm:py-xs rounded-xs border border-border bg-background text-body-sm font-mono"
                 />
                 <button
                   type="button"
@@ -410,7 +413,7 @@ export default function PendingUpiQueue({
                       setUpiBusy(false);
                     }
                   }}
-                  className="px-md py-xs rounded-xs bg-success text-on-primary hover:opacity-90 disabled:opacity-50 text-label-md font-label"
+                  className="px-md py-sm sm:py-xs rounded-xs bg-success text-on-primary hover:opacity-90 disabled:opacity-50 text-label-md font-label whitespace-nowrap"
                 >
                   Mark Credited &amp; Print Bill
                 </button>

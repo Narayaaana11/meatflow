@@ -27,7 +27,7 @@ export default function SuppliersPage() {
         </button>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <h1 className="font-headline text-headline-lg text-on-surface">Livestock &amp; Meat Suppliers</h1>
 
         <section className="grid grid-cols-2 sm:grid-cols-5 gap-md">
@@ -119,8 +119,8 @@ export default function SuppliersPage() {
       </main>
 
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">Add Supplier</h2>
             <input
               type="text"
@@ -169,8 +169,8 @@ export default function SuppliersPage() {
         </div>
       )}
       {payTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-sm p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-sm max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">
               Pay Supplier · {payTarget.name}
             </h2>

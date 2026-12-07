@@ -76,10 +76,16 @@ const assetsFetcher: Fetcher = {
 
     const ext = path.extname(targetPath).toLowerCase();
     const content = fs.readFileSync(targetPath);
+    const isHashedAsset = reqUrl.pathname.startsWith('/assets/');
     return new Response(content, {
       status: 200,
       headers: {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': isHashedAsset
+          ? 'public, max-age=31536000, immutable'
+          : ext === '.html'
+          ? 'no-cache'
+          : 'public, max-age=3600',
       },
     });
   },

@@ -116,7 +116,7 @@ export default function SettingsPage() {
         </div>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div className="flex items-center justify-between">
           <h1 className="font-headline text-headline-lg text-on-surface">Shop &amp; System Settings</h1>
           {saved && <span className="text-body-sm text-success font-medium">Settings saved.</span>}

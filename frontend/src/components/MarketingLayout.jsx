@@ -58,9 +58,10 @@ export function DemoBookingModal({ open, onClose, defaultPlan = 'Growth ERP', so
       role="dialog"
       aria-modal="true"
       aria-labelledby="demo-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg"
+      onClick={(e) => e.target === e.currentTarget && resetAndClose()}
     >
-      <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-md">
+      <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
         <div className="flex items-start justify-between gap-md">
           <div>
             <h3 id="demo-modal-title" className="font-headline text-headline-md text-on-surface">
@@ -200,7 +201,7 @@ export default function MarketingLayout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-background font-body">
-      <header className="sticky top-0 z-30 h-[64px] bg-surface border-b border-border px-lg lg:px-2xl">
+      <header className="sticky top-0 z-30 h-[64px] bg-surface border-b border-border px-md sm:px-lg lg:px-2xl">
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-md">
           <Link to="/" className="flex items-center gap-sm shrink-0">
             <BrandLogo size={32} />
@@ -245,7 +246,7 @@ export default function MarketingLayout({ children }) {
             </Link>
             <Link
               to="/onboarding"
-              className="inline-flex items-center px-md sm:px-lg py-sm rounded-sm bg-primary text-on-primary text-label-md sm:text-label-lg font-label hover:bg-primary-dark transition-colors duration-state-change"
+              className="inline-flex items-center px-sm sm:px-lg py-sm rounded-sm bg-primary text-on-primary text-label-sm sm:text-label-lg font-label hover:bg-primary-dark transition-colors duration-state-change whitespace-nowrap"
             >
               Start free setup
             </Link>

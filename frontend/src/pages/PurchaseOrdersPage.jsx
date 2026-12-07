@@ -61,7 +61,7 @@ export default function PurchaseOrdersPage() {
         </button>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div>
           <h1 className="font-headline text-headline-lg text-on-surface">Supplier Purchase Orders</h1>
           <p className="text-body-sm text-on-surface-muted">
@@ -157,8 +157,8 @@ export default function PurchaseOrdersPage() {
 
       {/* Create Purchase Order Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-lg p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-lg max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <div className="flex items-center justify-between border-b border-border pb-sm">
               <h2 className="font-headline text-headline-md text-on-surface">Create Purchase Order</h2>
               <button
@@ -294,8 +294,8 @@ export default function PurchaseOrdersPage() {
 
       {/* Goods Receiving Modal */}
       {receiveTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">
               Confirm Goods Receipt ({receiveTarget.id})
             </h2>

@@ -3,9 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     background-color: #f8fafc;
     color: #172033;
     font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
   }
 }

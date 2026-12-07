@@ -74,7 +74,7 @@ export default function LivestockPage() {
         </Link>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
           <div>
             <h1 className="font-headline text-headline-lg text-on-surface">Live Livestock Management</h1>
@@ -295,7 +295,7 @@ export default function LivestockPage() {
           className="fixed inset-0 z-50 flex justify-end bg-on-background/40"
           onClick={(e) => e.target === e.currentTarget && setDrawerAnimal(null)}
         >
-          <div className="w-full max-w-md bg-surface min-h-screen border-l border-border p-xl flex flex-col justify-between">
+          <div className="w-full max-w-md bg-surface h-full overflow-y-auto border-l border-border p-lg sm:p-xl flex flex-col justify-between gap-lg">
             <div className="flex flex-col gap-lg">
               <div className="flex items-start justify-between border-b border-border pb-md">
                 <div>
@@ -410,8 +410,8 @@ export default function LivestockPage() {
 
       {/* Add Livestock Modal */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">Add Livestock Unit</h2>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Category</span>

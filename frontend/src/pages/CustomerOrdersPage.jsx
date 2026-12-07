@@ -54,7 +54,7 @@ export default function CustomerOrdersPage() {
         </button>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
           <div>
             <h1 className="font-headline text-headline-lg text-on-surface">Customer &amp; Bulk Orders</h1>
@@ -130,7 +130,7 @@ export default function CustomerOrdersPage() {
           className="fixed inset-0 z-50 flex justify-end bg-on-background/40"
           onClick={(e) => e.target === e.currentTarget && setActiveOrder(null)}
         >
-          <div className="w-full max-w-md bg-surface min-h-screen border-l border-border p-xl flex flex-col justify-between">
+          <div className="w-full max-w-md bg-surface h-full overflow-y-auto border-l border-border p-lg sm:p-xl flex flex-col justify-between gap-lg">
             <div className="flex flex-col gap-md">
               <div className="flex justify-between items-start border-b border-border pb-md">
                 <div>
@@ -196,8 +196,8 @@ export default function CustomerOrdersPage() {
 
       {/* Create Customer Order Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-lg p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-lg max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <div className="flex items-center justify-between border-b border-border pb-sm">
               <h2 className="font-headline text-headline-md text-on-surface">
                 New Bulk / Advance Customer Order

@@ -21,7 +21,7 @@ export default function StockLedgerPage() {
       title="Stock Ledger"
       headerRight={<span className="text-label-md text-on-surface-muted tabular-nums">{formatTodayIST()}</span>}
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
           <div>
             <h1 className="font-headline text-headline-lg text-on-surface">

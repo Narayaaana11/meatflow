@@ -278,7 +278,7 @@ export default function OnboardingPage() {
         </Link>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-xl flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 max-w-4xl w-full mx-auto p-md sm:p-xl flex flex-col gap-xl overflow-x-hidden">
         {/* 6-Step Progress Indicator */}
         <nav aria-label="Onboarding steps" className="bg-surface border border-border rounded p-lg">
           <ol className="grid grid-cols-3 sm:grid-cols-6 gap-sm text-center">

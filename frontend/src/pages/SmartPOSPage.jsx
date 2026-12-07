@@ -364,7 +364,7 @@ export default function SmartPOSPage() {
         </div>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl grid grid-cols-1 lg:grid-cols-12 gap-lg items-start overflow-x-hidden pb-24 lg:pb-xl">
         {/* LEFT SECTION (5 Cols): Product Search, Category Tabs, Cuts / Livestock Mode */}
         <section className="lg:col-span-5 bg-surface border border-border rounded p-lg flex flex-col gap-md">
           <div className="flex items-center justify-between gap-sm">
@@ -422,7 +422,7 @@ export default function SmartPOSPage() {
                     <span className="text-label-sm text-on-surface-muted">kg</span>
                   </div>
                 </div>
-                <div className="grid grid-cols-6 gap-xs">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-xs">
                   {WEIGHT_PRESETS.map((w) => (
                     <button
                       key={w.label}
@@ -552,7 +552,7 @@ export default function SmartPOSPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-sm">
                 <label className="flex flex-col gap-xs">
                   <span className="text-label-sm text-on-surface-muted">Animals (Units)</span>
                   <input
@@ -586,7 +586,7 @@ export default function SmartPOSPage() {
                 </label>
               </div>
 
-              <div className="p-md rounded-sm bg-primary-soft border border-primary/30 flex items-center justify-between">
+              <div className="p-md rounded-sm bg-primary-soft border border-primary/30 flex flex-wrap items-center justify-between gap-sm">
                 <span className="text-label-md font-label text-on-primary-soft tabular-nums">
                   {lsUnits} Units | {Number(lsWeight).toFixed(2)} kg | ₹{lsRate}/kg |{' '}
                   {formatINR(lsWeight * lsRate)}
@@ -718,7 +718,7 @@ export default function SmartPOSPage() {
                 return (
                   <div
                     key={item.id}
-                    className="p-md rounded-sm border border-border bg-background flex items-center justify-between gap-sm"
+                    className="p-md rounded-sm border border-border bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-sm"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-xs">
@@ -808,7 +808,7 @@ export default function SmartPOSPage() {
         </section>
 
         {/* RIGHT SECTION (3 Cols): Customer, Tier, Totals & Payment */}
-        <section className="lg:col-span-3 bg-surface border border-border rounded p-lg flex flex-col gap-md">
+        <section id="pos-checkout-section" className="lg:col-span-3 bg-surface border border-border rounded p-lg flex flex-col gap-md">
           <div className="flex flex-col gap-sm pb-md border-b border-border">
             <div className="flex items-center justify-between">
               <span className="text-label-md text-on-surface">Customer</span>
@@ -1002,10 +1002,33 @@ export default function SmartPOSPage() {
         </section>
       </main>
 
+      {/* Mobile Sticky Checkout Summary Bar */}
+      {cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-20 bg-surface border-t border-border px-md py-sm shadow-lg flex items-center justify-between gap-sm">
+          <div className="min-w-0">
+            <p className="text-label-sm text-on-surface-muted tabular-nums">
+              {cart.length} item{cart.length === 1 ? '' : 's'} · {paymentMode}
+            </p>
+            <p className="font-headline text-headline-sm text-primary tabular-nums">
+              {formatINR(grandTotal)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById('pos-checkout-section')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="px-lg py-sm rounded-sm bg-primary text-on-primary text-label-md font-label hover:bg-primary-dark shrink-0"
+          >
+            Review &amp; Pay ↓
+          </button>
+        </div>
+      )}
+
       {/* Invoice Completed Modal */}
       {successReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl shadow-xl flex flex-col gap-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-lg">
             <div className="flex items-center gap-md">
               <div className="w-10 h-10 rounded-full bg-success-soft text-on-success-soft flex items-center justify-center">
                 <Check className="w-5 h-5" />
@@ -1085,8 +1108,8 @@ export default function SmartPOSPage() {
 
       {/* Quick Add Customer Modal */}
       {showAddCustModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-sm p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-sm max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h3 className="font-headline text-headline-md text-on-surface">Quick Add Customer</h3>
             <input
               type="text"

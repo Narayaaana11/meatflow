@@ -1,32 +1,45 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { MeatFlowProvider, useMeatFlow } from './context/MeatFlowContext';
-import AboutPage from './pages/AboutPage';
-import ContactPage from './pages/ContactPage';
-import CrmAnalyticsPage from './pages/CrmAnalyticsPage';
-import CustomerOrdersPage from './pages/CustomerOrdersPage';
-import CustomersPage from './pages/CustomersPage';
-import CutInventoryPage from './pages/CutInventoryPage';
-import DashboardPage from './pages/DashboardPage';
-import FeaturesPage from './pages/FeaturesPage';
-import LandingPage from './pages/LandingPage';
-import LivestockPage from './pages/LivestockPage';
-import LoginPage from './pages/LoginPage';
-import MarketPricesPage from './pages/MarketPricesPage';
-import MobileQuickPOSPage from './pages/MobileQuickPOSPage';
-import NotificationsPage from './pages/NotificationsPage';
-import OnboardingPage from './pages/OnboardingPage';
-import PendingQrPaymentsPage from './pages/PendingQrPaymentsPage';
-import PricingPage from './pages/PricingPage';
-import ProcessingPage from './pages/ProcessingPage';
-import PurchaseOrdersPage from './pages/PurchaseOrdersPage';
-import ReportsPage from './pages/ReportsPage';
-import SettingsPage from './pages/SettingsPage';
-import SmartPOSPage from './pages/SmartPOSPage';
-import SolutionsPage from './pages/SolutionsPage';
-import StaffPermissionsPage from './pages/StaffPermissionsPage';
-import StockLedgerPage from './pages/StockLedgerPage';
-import SuppliersPage from './pages/SuppliersPage';
-import TransactionsPage from './pages/TransactionsPage';
+
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const CrmAnalyticsPage = lazy(() => import('./pages/CrmAnalyticsPage'));
+const CustomerOrdersPage = lazy(() => import('./pages/CustomerOrdersPage'));
+const CustomersPage = lazy(() => import('./pages/CustomersPage'));
+const CutInventoryPage = lazy(() => import('./pages/CutInventoryPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LivestockPage = lazy(() => import('./pages/LivestockPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const MarketPricesPage = lazy(() => import('./pages/MarketPricesPage'));
+const MobileQuickPOSPage = lazy(() => import('./pages/MobileQuickPOSPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const PendingQrPaymentsPage = lazy(() => import('./pages/PendingQrPaymentsPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const ProcessingPage = lazy(() => import('./pages/ProcessingPage'));
+const PurchaseOrdersPage = lazy(() => import('./pages/PurchaseOrdersPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const SmartPOSPage = lazy(() => import('./pages/SmartPOSPage'));
+const SolutionsPage = lazy(() => import('./pages/SolutionsPage'));
+const StaffPermissionsPage = lazy(() => import('./pages/StaffPermissionsPage'));
+const StockLedgerPage = lazy(() => import('./pages/StockLedgerPage'));
+const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage'));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background text-on-surface-muted text-body-md">
+      <div className="flex items-center gap-sm">
+        <span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        <span>Loading MeatFlow...</span>
+      </div>
+    </div>
+  );
+}
 
 function RequireAuth({ children, permission, adminOnly = false }) {
   const { isAuthenticated, isBootstrapping, hasPermission, isAdmin, currentUser } = useMeatFlow();
@@ -66,7 +79,8 @@ export default function App() {
   return (
     <MeatFlowProvider>
       <BrowserRouter>
-        <Routes>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/solutions" element={<SolutionsPage />} />
@@ -95,7 +109,8 @@ export default function App() {
           <Route path="/settings" element={<RequireAuth adminOnly><SettingsPage /></RequireAuth>} />
           <Route path="/mobile-pos" element={<RequireAuth permission="pos"><MobileQuickPOSPage /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </MeatFlowProvider>
   );

@@ -115,7 +115,7 @@ export default function ProcessingPage() {
         <span className="font-mono text-mono-sm text-on-surface-muted">Batch #{batchId}</span>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div>
           <h1 className="font-headline text-headline-lg text-on-surface">Slaughtering &amp; Processing</h1>
           <p className="text-body-sm text-on-surface-muted">

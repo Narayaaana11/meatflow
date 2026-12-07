@@ -125,8 +125,8 @@ export default function MobileQuickPOSPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-muted py-lg flex flex-col items-center justify-start gap-md">
-      <div className="w-full max-w-[390px] flex items-center justify-between px-sm">
+    <div className="min-h-screen bg-surface-muted px-sm sm:px-lg py-md sm:py-lg flex flex-col items-center justify-start gap-md">
+      <div className="w-full max-w-[390px] flex items-center justify-between px-xs">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-xs text-label-md font-label text-on-surface-muted hover:text-on-surface"
@@ -137,7 +137,7 @@ export default function MobileQuickPOSPage() {
         <span className="text-label-sm text-on-surface-muted">Mobile Preview · 390px</span>
       </div>
 
-      <div className="w-full max-w-[390px] min-h-[780px] flex flex-col bg-background border border-border rounded-lg overflow-hidden shadow-md">
+      <div className="w-full max-w-[390px] min-h-[calc(100vh-5rem)] sm:min-h-[780px] flex flex-col bg-background border border-border rounded-lg overflow-hidden shadow-md">
         <header className="sticky top-0 z-20 h-14 bg-surface border-b border-border px-lg flex items-center justify-between">
           <BrandLogo
             className="w-8 h-8 shrink-0"

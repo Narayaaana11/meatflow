@@ -74,7 +74,7 @@ export default function MarketPricesPage() {
         </span>
       }
     >
-      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+      <main className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
           <div>
             <h1 className="font-headline text-headline-lg text-on-surface">
@@ -236,8 +236,8 @@ export default function MarketPricesPage() {
       </main>
 
       {manualOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
-          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
             <h2 className="font-headline text-headline-md text-on-surface">Log Manual Market Reference</h2>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Product</span>

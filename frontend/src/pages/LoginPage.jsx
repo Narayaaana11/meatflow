@@ -145,7 +145,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
       {/* Left Column: Role-Aware Sign In */}
-      <main className="lg:col-span-5 flex flex-col justify-between p-xl lg:p-2xl bg-surface border-r border-border">
+      <main className="lg:col-span-5 flex flex-col justify-between p-lg sm:p-xl lg:p-2xl bg-surface border-r border-border gap-lg">
         <header className="flex items-center justify-between gap-sm">
           <BrandLogo className="w-9 h-9 shrink-0" showWordmark subtitle="by IndentDev" />
           <span className="px-sm py-xs rounded-full bg-surface-muted text-on-surface-muted text-label-sm font-label shrink-0">
@@ -362,7 +362,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <footer className="flex items-center justify-between text-label-sm text-on-surface-muted pt-lg border-t border-border">
+        <footer className="flex flex-wrap items-center justify-between gap-sm text-label-sm text-on-surface-muted pt-lg border-t border-border">
           <span>© 2026 IndentDev · MeatFlow ERP + POS</span>
           <span>{shop?.city || 'India'} · Multi-language</span>
         </footer>
