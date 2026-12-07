@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "meatflow-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1e20ed57-f67d-4276-a9d8-e9b1233f0bb2",
       "migrations_dir": "migrations"
     }
   ],
@@ -30,8 +30,17 @@
   },
   "env": {
     "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "meatflow-db",
+          "database_id": "1e20ed57-f67d-4276-a9d8-e9b1233f0bb2",
+          "migrations_dir": "migrations"
+        }
+      ],
       "vars": {
         "ENVIRONMENT": "production",
+        "DEMO_OTP_CODE": "4829",
         "ALLOWED_ORIGINS": "*"
       }
     }
