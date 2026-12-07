@@ -138,6 +138,8 @@ export default function OnboardingPage() {
     city: '',
     pin: '',
     gstin: '',
+    upiVpa: '',
+    upiPayeeName: '',
     password: '',
   });
   const [selectedTypes, setSelectedTypes] = useState(['Chicken', 'Mutton', 'Retail meat']);
@@ -717,6 +719,40 @@ export default function OnboardingPage() {
                 </label>
               ))}
             </div>
+
+            <div className="p-md sm:p-lg rounded-sm bg-background border border-border flex flex-col gap-md">
+              <div>
+                <h2 className="font-headline text-headline-sm text-on-surface">
+                  Merchant UPI ID (for Instant QR Payments)
+                </h2>
+                <p className="text-body-sm text-on-surface-muted mt-xs">
+                  Add your shop&apos;s UPI VPA (e.g. <span className="font-mono">yourshop@okaxis</span> or{' '}
+                  <span className="font-mono">9848000000@ybl</span>) so POS generates scannable payment QRs directly to your bank.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <label className="flex flex-col gap-xs">
+                  <span className="text-label-md text-on-surface">UPI ID (VPA)</span>
+                  <input
+                    type="text"
+                    value={form.upiVpa}
+                    onChange={(e) => setForm({ ...form, upiVpa: e.target.value })}
+                    placeholder="e.g. srilakshmifarms@okaxis"
+                    className="px-md py-sm rounded-sm border border-border bg-surface font-mono text-mono-sm focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </label>
+                <label className="flex flex-col gap-xs">
+                  <span className="text-label-md text-on-surface">Payee Display Name (Optional)</span>
+                  <input
+                    type="text"
+                    value={form.upiPayeeName}
+                    onChange={(e) => setForm({ ...form, upiPayeeName: e.target.value })}
+                    placeholder={form.name || 'Shop display name on UPI'}
+                    className="px-md py-sm rounded-sm border border-border bg-surface text-body-sm focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </label>
+              </div>
+            </div>
           </section>
         )}
 
@@ -753,12 +789,20 @@ export default function OnboardingPage() {
                 <strong>Payment Modes:</strong>{' '}
                 {activePaymentModes.length > 0 ? activePaymentModes.join(', ') : 'Cash, UPI'}
               </p>
+              <p>
+                <strong>Merchant UPI ID:</strong>{' '}
+                {form.upiVpa.trim() ? (
+                  <span className="font-mono">{form.upiVpa.trim()}</span>
+                ) : (
+                  <span className="text-on-surface-muted">Not set yet (can be added anytime in Settings)</span>
+                )}
+              </p>
             </div>
           </section>
         )}
 
         {/* Wizard Footer Navigation */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-sm">
           {currentStep === 1 ? (
             <Link
               to="/login"

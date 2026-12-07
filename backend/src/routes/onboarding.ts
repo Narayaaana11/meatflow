@@ -57,6 +57,8 @@ const onboardingRoute = createRoute({
               city: z.string().default(''),
               pin: z.string().default(''),
               gstin: z.string().default(''),
+              upiVpa: z.string().default(''),
+              upiPayeeName: z.string().default(''),
             }),
             password: z.string().min(4).default('meatflow2026'),
             selectedTypes: z.array(z.string()).default([]),
@@ -113,9 +115,10 @@ onboardingRoutes.openapi(onboardingRoute, async (c) => {
       .prepare(
         `INSERT INTO shops (
           id, name, owner_name, mobile, email, address, state, district, city, pin, gstin,
+          upi_vpa, upi_payee_name,
           branch, branches_json, language, receipt_width, rules_json, categories_json,
           enabled_products_json, operations_json, chicken_api_dismissed, is_demo
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`
       )
       .bind(
         shopId,
@@ -129,6 +132,8 @@ onboardingRoutes.openapi(onboardingRoute, async (c) => {
         shopData.city || '',
         shopData.pin || '',
         shopData.gstin || '',
+        (shopData.upiVpa || '').trim(),
+        (shopData.upiPayeeName || shopData.name || '').trim(),
         'Main Counter',
         JSON.stringify(['Main Counter']),
         'English (India)',

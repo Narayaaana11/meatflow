@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Check,
   CheckCircle2,
+  Clock,
+  ExternalLink,
   MessageCircle,
   Plus,
   Printer,
   QrCode,
+  RefreshCw,
   Search,
   Share2,
   Trash2,
+  X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { formatINR, formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
@@ -59,7 +64,11 @@ export default function SmartPOSPage() {
     transactions,
     completePosSale,
     createUpiQrIntent,
+    pendingUpiBills,
     setPendingUpiBills,
+    checkUpiQrStatus,
+    simulateUpiQrPaid,
+    finalizePaidUpiBill,
     heldBills,
     saveHeldBill,
     deleteHeldBill,
@@ -104,7 +113,18 @@ export default function SmartPOSPage() {
   const [linkedOrderId, setLinkedOrderId] = useState(null);
 
   const [successReceipt, setSuccessReceipt] = useState(null);
+  const [activeUpiModal, setActiveUpiModal] = useState(null);
+  const [upiUtrInput, setUpiUtrInput] = useState('');
   const [upiBusy, setUpiBusy] = useState(false);
+
+  useEffect(() => {
+    if (!activeUpiModal) return;
+    const stillPending = (pendingUpiBills || []).some((b) => b.intent.id === activeUpiModal.intent.id);
+    if (!stillPending) {
+      setActiveUpiModal(null);
+      setUpiUtrInput('');
+    }
+  }, [pendingUpiBills, activeUpiModal]);
   const [showAddCustModal, setShowAddCustModal] = useState(false);
   const [newCustName, setNewCustName] = useState('');
   const [newCustMobile, setNewCustMobile] = useState('');
@@ -243,7 +263,8 @@ export default function SmartPOSPage() {
           grandTotal,
         };
         setPendingUpiBills((prev) => [...prev, pendingBill]);
-        if (channel === 'print' || shop.autoPrintUpi !== false) {
+        setActiveUpiModal(pendingBill);
+        if (channel === 'print') {
           await printPrePaymentQrSlip({ shop, intent: res.intent, qrDataUrl });
         }
         // Clear active cart immediately so counter can bill the next customer right away
@@ -256,7 +277,7 @@ export default function SmartPOSPage() {
         setActiveHeldBillId(null);
         setSelectedCustomer('Walk-in Customer');
         showToast(
-          `QR slip (${res.intent.id}) queued — track in Pending QR Payments`
+          `UPI QR (${res.intent.id}) ready — scan to pay`
         );
         return res;
       } catch (err) {
@@ -957,6 +978,14 @@ export default function SmartPOSPage() {
               placeholder="Invoice notes (optional)..."
               className="w-full px-sm py-xs rounded-xs border border-border bg-background text-body-sm text-on-surface placeholder:text-on-surface-muted"
             />
+            {paymentMode === 'UPI' && !shop.upiVpa && (
+              <div className="p-sm rounded-xs bg-warning-soft border border-warning/30 text-on-warning-soft text-label-sm flex items-center justify-between gap-xs">
+                <span>No Merchant UPI ID set — using fallback.</span>
+                <Link to="/settings" className="font-label underline shrink-0">
+                  Add UPI ID →
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-sm pt-sm">
@@ -1022,6 +1051,158 @@ export default function SmartPOSPage() {
           >
             Review &amp; Pay ↓
           </button>
+        </div>
+      )}
+
+      {/* Instant Scan & Pay UPI QR Modal */}
+      {activeUpiModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Scan and Pay UPI QR"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/60 p-md sm:p-lg"
+          onClick={(e) => e.target === e.currentTarget && setActiveUpiModal(null)}
+        >
+          <div className="bg-surface border border-border rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto p-lg sm:p-xl shadow-xl flex flex-col gap-md">
+            <div className="flex items-start justify-between gap-md">
+              <div>
+                <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-soft text-on-info-soft text-label-sm font-label">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>
+                    {activeUpiModal.intent.provider || shop.upiProvider || 'DIRECT_VPA'} · {activeUpiModal.intent.id}
+                  </span>
+                </span>
+                <h3 className="font-headline text-headline-md text-on-surface mt-xs">
+                  Scan &amp; Pay{' '}
+                  {Number(activeUpiModal.intent.payableAmount || activeUpiModal.intent.amount) % 1 === 0
+                    ? formatINR(activeUpiModal.intent.amount)
+                    : `₹${Number(activeUpiModal.intent.payableAmount).toFixed(2)}`}
+                </h3>
+                <p className="text-body-sm text-on-surface-muted">
+                  Customer: {activeUpiModal.customerName} · {activeUpiModal.items.length} item(s)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveUpiModal(null)}
+                aria-label="Close QR modal"
+                className="p-xs rounded-xs text-on-surface-muted hover:text-on-surface hover:bg-surface-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-background border border-border rounded-sm p-md sm:p-lg flex flex-col items-center gap-sm">
+              {activeUpiModal.qrDataUrl && (
+                <img
+                  src={activeUpiModal.qrDataUrl}
+                  alt="UPI Payment QR Code"
+                  className="w-48 h-48 rounded-xs border border-border bg-white p-2"
+                />
+              )}
+              <p className="font-mono text-mono-sm text-on-surface text-center break-all">
+                UPI ID: <strong>{activeUpiModal.intent.upiVpa}</strong>
+              </p>
+              {activeUpiModal.usingFallbackVpa && (
+                <p className="text-label-sm text-warning text-center">
+                  Using shop mobile fallback VPA.{' '}
+                  <Link to="/settings" className="underline font-label">
+                    Set your UPI ID in Settings
+                  </Link>
+                </p>
+              )}
+              <div className="flex items-center gap-xs text-label-sm text-primary font-medium">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>Auto-checking payment every 2s</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-sm">
+              <a
+                href={activeUpiModal.upiUri}
+                className="py-sm px-md rounded-sm border border-primary bg-primary-soft text-on-primary-soft hover:opacity-90 text-label-md font-label flex items-center justify-center gap-xs"
+              >
+                <ExternalLink className="w-4 h-4 shrink-0" />
+                <span>Open UPI App</span>
+              </a>
+              <button
+                type="button"
+                onClick={() =>
+                  printPrePaymentQrSlip({
+                    shop,
+                    intent: activeUpiModal.intent,
+                    qrDataUrl: activeUpiModal.qrDataUrl,
+                  })
+                }
+                className="py-sm px-md rounded-sm border border-border bg-surface text-on-surface hover:bg-surface-muted text-label-md font-label flex items-center justify-center gap-xs"
+              >
+                <Printer className="w-4 h-4 shrink-0" />
+                <span>Print QR Slip</span>
+              </button>
+            </div>
+
+            <div className="pt-sm border-t border-border flex flex-col gap-xs">
+              <span className="text-label-sm text-on-surface-muted">
+                Confirm Payment Received
+              </span>
+              <div className="flex flex-col sm:flex-row gap-xs">
+                <input
+                  type="text"
+                  value={upiUtrInput}
+                  onChange={(e) => setUpiUtrInput(e.target.value)}
+                  placeholder="Optional UTR / Ref #"
+                  className="flex-1 px-sm py-sm sm:py-xs rounded-xs border border-border bg-background text-body-sm font-mono"
+                />
+                <button
+                  type="button"
+                  disabled={upiBusy}
+                  onClick={async () => {
+                    setUpiBusy(true);
+                    try {
+                      const res = await simulateUpiQrPaid(
+                        activeUpiModal.intent.id,
+                        upiUtrInput.trim() || undefined
+                      );
+                      await finalizePaidUpiBill(res, activeUpiModal);
+                      setActiveUpiModal(null);
+                      setUpiUtrInput('');
+                    } finally {
+                      setUpiBusy(false);
+                    }
+                  }}
+                  className="px-md py-sm sm:py-xs rounded-xs bg-success text-on-primary hover:opacity-90 disabled:opacity-50 text-label-md font-label whitespace-nowrap"
+                >
+                  Mark Credited &amp; Print
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-sm pt-xs">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await checkUpiQrStatus(activeUpiModal.intent.id);
+                  if (res?.status === 'PAID') {
+                    await finalizePaidUpiBill(res, activeUpiModal);
+                    setActiveUpiModal(null);
+                  } else {
+                    showToast(`Payment status: ${res?.status || 'PENDING'}`);
+                  }
+                }}
+                className="text-label-sm font-label text-primary hover:underline inline-flex items-center gap-xs"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Check Now</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveUpiModal(null)}
+                className="px-md py-xs rounded-sm border border-border text-label-md font-label text-on-surface-muted hover:bg-surface-muted"
+              >
+                Queue &amp; Next Customer
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

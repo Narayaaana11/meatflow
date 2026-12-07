@@ -10,7 +10,6 @@ const CustomersPage = lazy(() => import('./pages/CustomersPage'));
 const CutInventoryPage = lazy(() => import('./pages/CutInventoryPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
-const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LivestockPage = lazy(() => import('./pages/LivestockPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const MarketPricesPage = lazy(() => import('./pages/MarketPricesPage'));
@@ -81,7 +80,7 @@ export default function App() {
       <BrowserRouter>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/solutions" element={<SolutionsPage />} />
           <Route path="/pricing" element={<PricingPage />} />

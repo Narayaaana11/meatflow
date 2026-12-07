@@ -84,7 +84,7 @@ export default function MarketPricesPage() {
               External market reference prices never overwrite your shop&apos;s selling price without your explicit approval
             </p>
           </div>
-          <div className="flex gap-sm">
+          <div className="flex flex-wrap gap-sm">
             <select className="px-sm py-xs rounded-sm border border-border bg-surface text-body-sm">
               <option>{shop.state || 'Andhra Pradesh'}</option>
             </select>
@@ -133,7 +133,99 @@ export default function MarketPricesPage() {
           ))}
         </div>
 
-        <div className="bg-surface border border-border rounded overflow-x-auto">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden flex flex-col gap-sm">
+          {marketRates
+            .filter(
+              (row) =>
+                isCategoryEnabled(shop.categories, row.category) &&
+                (categoryFilter === 'All' || row.category === categoryFilter)
+            )
+            .map((row) => {
+              const isEditing = editingId === row.id;
+              return (
+                <div key={row.id} className="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+                  <div className="flex items-center justify-between gap-sm">
+                    <div className="flex items-center gap-sm min-w-0">
+                      {row.image && (
+                        <img
+                          src={row.image}
+                          alt={row.product}
+                          className="w-9 h-9 rounded-xs object-cover border border-border shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-medium text-on-surface truncate">{row.product}</p>
+                        <p className="text-label-sm text-on-surface-muted truncate">
+                          {row.source} · Ref ₹{row.marketRef}/kg
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-sm py-xs rounded-full text-label-sm shrink-0 ${
+                        row.dataStatus === 'Demo Ref'
+                          ? 'bg-info-soft text-on-info-soft'
+                          : 'bg-surface-muted text-on-surface-muted'
+                      }`}
+                    >
+                      {row.dataStatus}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-sm pt-xs border-t border-border text-body-sm tabular-nums">
+                    <div>
+                      <span className="text-label-sm text-on-surface-muted block">Shop Retail (₹/kg)</span>
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editValues.retail}
+                          onChange={(e) => setEditValues({ ...editValues, retail: e.target.value })}
+                          className="w-full mt-xs px-sm py-xs rounded-xs border border-primary bg-surface tabular-nums"
+                        />
+                      ) : (
+                        <span className="font-headline text-primary">₹{row.shopRetail}/kg</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-label-sm text-on-surface-muted block">Shop Wholesale (₹/kg)</span>
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editValues.wholesale}
+                          onChange={(e) => setEditValues({ ...editValues, wholesale: e.target.value })}
+                          className="w-full mt-xs px-sm py-xs rounded-xs border border-primary bg-surface tabular-nums"
+                        />
+                      ) : (
+                        <span className="font-medium text-on-surface">₹{row.shopWholesale}/kg</span>
+                      )}
+                    </div>
+                  </div>
+                  {canEditPrices && (
+                    <div className="flex justify-end pt-xs border-t border-border">
+                      {isEditing ? (
+                        <button
+                          type="button"
+                          onClick={() => saveEdit(row.id)}
+                          className="px-md py-xs rounded-xs bg-primary text-on-primary text-label-sm font-label"
+                        >
+                          Save Rates
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startEdit(row)}
+                          className="px-md py-xs rounded-xs border border-primary text-primary text-label-sm font-label"
+                        >
+                          Edit Rates
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </div>
+
+        <div className="hidden md:block bg-surface border border-border rounded overflow-x-auto">
           <table className="w-full text-left border-collapse text-body-sm">
             <thead className="bg-surface-muted border-b border-border">
               <tr>

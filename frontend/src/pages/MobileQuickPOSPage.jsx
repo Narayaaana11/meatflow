@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Calculator, LayoutDashboard, Package, Receipt } from 'lucide-react';
+import { ArrowLeft, Calculator, ExternalLink, LayoutDashboard, Package, QrCode, Receipt, RefreshCw, X } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { formatINR, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
+import { generateQrDataUrl } from '../lib/printReceipt';
 
 const WEIGHTS = [
   { label: '250g', value: 0.25 },
@@ -25,7 +26,20 @@ function computeNextInvoiceId(transactions = []) {
 }
 
 export default function MobileQuickPOSPage() {
-  const { shop, catalog, cutInventory, marketRates, completePosSale, transactions } = useMeatFlow();
+  const {
+    shop,
+    catalog,
+    cutInventory,
+    marketRates,
+    completePosSale,
+    transactions,
+    createUpiQrIntent,
+    pendingUpiBills,
+    setPendingUpiBills,
+    simulateUpiQrPaid,
+    finalizePaidUpiBill,
+    showToast,
+  } = useMeatFlow();
 
   const enabledTabs = useMemo(() => {
     const list = [
@@ -64,8 +78,18 @@ export default function MobileQuickPOSPage() {
 
   const [selectedCut, setSelectedCut] = useState(null);
   const [weight, setWeight] = useState(0.5);
+  const [paymentMode, setPaymentMode] = useState('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [completedInvoiceId, setCompletedInvoiceId] = useState(null);
+  const [activeUpiModal, setActiveUpiModal] = useState(null);
+
+  useEffect(() => {
+    if (!activeUpiModal) return;
+    const stillPending = (pendingUpiBills || []).some((b) => b.intent.id === activeUpiModal.intent.id);
+    if (!stillPending) {
+      setActiveUpiModal(null);
+    }
+  }, [pendingUpiBills, activeUpiModal]);
 
   useEffect(() => {
     if (!selectedCut && tabProducts.length > 0) {
@@ -99,26 +123,54 @@ export default function MobileQuickPOSPage() {
     if (submitting) return;
     setSubmitting(true);
     const targetInv = invoiceId;
+    const itemPayload = [
+      {
+        id: `mob-${Date.now()}`,
+        name: activeCut.name,
+        weight,
+        rate: activeCut.rate,
+        unit: activeCut.unit,
+        isLivestock: activeTab === 'Livestock',
+        units: activeTab === 'Livestock' || activeCut.unit === 'tray' ? Math.max(1, Math.round(weight)) : 0,
+      },
+    ];
     try {
+      if (paymentMode === 'UPI' && lineTotal > 0) {
+        const res = await createUpiQrIntent({
+          customerName: 'Walk-in Customer (Mobile)',
+          items: itemPayload,
+          grandTotal: lineTotal,
+          discount: 0,
+          notes: 'Mobile Quick POS',
+        });
+        const qrDataUrl = await generateQrDataUrl(res.upiUri, 240);
+        const pendingBill = {
+          intent: res.intent,
+          upiUri: res.upiUri,
+          qrDataUrl,
+          usingFallbackVpa: res.usingFallbackVpa,
+          items: itemPayload,
+          discount: 0,
+          notes: 'Mobile Quick POS',
+          customerName: 'Walk-in Customer (Mobile)',
+          grandTotal: lineTotal,
+        };
+        setPendingUpiBills((prev) => [...prev, pendingBill]);
+        setActiveUpiModal(pendingBill);
+        showToast(`UPI QR ${res.intent.id} ready — scan to pay`);
+        return;
+      }
       await completePosSale({
         invoiceId: targetInv,
         customerName: 'Walk-in Customer (Mobile)',
-        items: [
-          {
-            id: `mob-${Date.now()}`,
-            name: activeCut.name,
-            weight,
-            rate: activeCut.rate,
-            unit: activeCut.unit,
-            isLivestock: activeTab === 'Livestock',
-            units: activeTab === 'Livestock' || activeCut.unit === 'tray' ? Math.max(1, Math.round(weight)) : 0,
-          },
-        ],
+        items: itemPayload,
         grandTotal: lineTotal,
         amountReceived: lineTotal,
-        paymentMode: 'UPI',
+        paymentMode: 'Cash',
       });
       setCompletedInvoiceId(targetInv);
+    } catch (err) {
+      showToast(err?.message || 'Failed to process mobile sale');
     } finally {
       setSubmitting(false);
     }
@@ -283,13 +335,37 @@ export default function MobileQuickPOSPage() {
               </p>
             )}
 
+            <div className="grid grid-cols-2 gap-xs p-xs rounded-sm bg-surface-muted border border-border">
+              {['UPI', 'Cash'].map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setPaymentMode(mode)}
+                  className={
+                    paymentMode === mode
+                      ? 'py-xs rounded-xs bg-surface text-primary text-label-md font-label shadow-sm'
+                      : 'py-xs rounded-xs text-on-surface-muted text-label-md font-label'
+                  }
+                >
+                  {mode === 'UPI' ? 'UPI QR Pay' : 'Cash'}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               disabled={submitting}
               onClick={handleComplete}
-              className="w-full py-md px-lg rounded-sm bg-primary text-on-primary text-label-lg font-label hover:bg-primary-dark disabled:opacity-60"
+              className="w-full py-md px-lg rounded-sm bg-primary text-on-primary text-label-lg font-label hover:bg-primary-dark disabled:opacity-60 inline-flex items-center justify-center gap-xs"
             >
-              {submitting ? 'Completing...' : `Complete UPI / Cash · ${formatINR(lineTotal)}`}
+              {paymentMode === 'UPI' && <QrCode className="w-4 h-4 shrink-0" />}
+              <span>
+                {submitting
+                  ? 'Processing...'
+                  : paymentMode === 'UPI'
+                    ? `Generate UPI QR · ${formatINR(lineTotal)}`
+                    : `Complete Cash · ${formatINR(lineTotal)}`}
+              </span>
             </button>
 
             {completedInvoiceId && (
@@ -322,6 +398,77 @@ export default function MobileQuickPOSPage() {
           </Link>
         </nav>
       </div>
+
+      {activeUpiModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Scan and Pay UPI QR"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/60 p-md"
+          onClick={(e) => e.target === e.currentTarget && setActiveUpiModal(null)}
+        >
+          <div className="bg-surface border border-border rounded-md w-full max-w-sm max-h-[90vh] overflow-y-auto p-lg shadow-xl flex flex-col gap-md">
+            <div className="flex items-start justify-between gap-sm">
+              <div>
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Scan &amp; Pay {formatINR(activeUpiModal.grandTotal)}
+                </h2>
+                <p className="font-mono text-mono-sm text-on-surface-muted break-all">
+                  {activeUpiModal.intent.upiVpa}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveUpiModal(null)}
+                aria-label="Close QR"
+                className="p-xs rounded-xs text-on-surface-muted hover:bg-surface-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="bg-background border border-border rounded-sm p-md flex flex-col items-center gap-xs">
+              {activeUpiModal.qrDataUrl && (
+                <img
+                  src={activeUpiModal.qrDataUrl}
+                  alt="UPI QR Code"
+                  className="w-44 h-44 rounded-xs border border-border bg-white p-2"
+                />
+              )}
+              <div className="flex items-center gap-xs text-label-sm text-primary">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>Auto-checking every 2s</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-sm">
+              <a
+                href={activeUpiModal.upiUri}
+                className="py-sm px-sm rounded-sm border border-primary bg-primary-soft text-on-primary-soft text-label-md font-label flex items-center justify-center gap-xs"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open UPI App</span>
+              </a>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  setSubmitting(true);
+                  try {
+                    const res = await simulateUpiQrPaid(activeUpiModal.intent.id);
+                    await finalizePaidUpiBill(res, activeUpiModal);
+                    setCompletedInvoiceId(res?.intent?.invoiceId || activeUpiModal.intent.id);
+                    setActiveUpiModal(null);
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="py-sm px-sm rounded-sm bg-success text-on-primary text-label-md font-label"
+              >
+                Mark Credited
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -51,7 +51,82 @@ export default function PendingUpiQueue({
           </Link>
         </div>
 
-        <table className="w-full text-left border-collapse text-body-sm">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-border">
+          {pendingUpiBills.length === 0 ? (
+            <div className="px-lg py-xl text-center text-body-sm text-on-surface-muted">
+              No pending UPI QR slips right now. Generate a UPI QR bill in POS Billing to track it here.
+            </div>
+          ) : (
+            pendingUpiBills.map((bill) => {
+              const payableDisplay =
+                Number(bill.intent.payableAmount || bill.grandTotal) % 1 === 0
+                  ? formatINR(bill.grandTotal)
+                  : `₹${Number(bill.intent.payableAmount).toFixed(2)}`;
+              return (
+                <div key={bill.intent.id} className="p-md flex flex-col gap-sm">
+                  <div className="flex items-start justify-between gap-sm">
+                    <div className="min-w-0">
+                      <span className="font-mono text-mono-sm font-bold text-primary">{bill.intent.id}</span>
+                      <p className="font-medium text-on-surface truncate">{bill.customerName}</p>
+                      <p className="text-label-sm text-on-surface-muted font-mono truncate">
+                        {bill.items?.length || 0} item(s){bill.intent.upiVpa ? ` · ${bill.intent.upiVpa}` : ''}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-bold text-primary tabular-nums">{payableDisplay}</p>
+                      <span className="inline-block px-sm py-0.5 rounded-full bg-warning-soft text-on-warning-soft text-label-sm">
+                        {bill.intent.status || 'PENDING'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-xs">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const qr = bill.qrDataUrl || (await generateQrDataUrl(bill.upiUri, 240));
+                        setInspectUpiBill({ ...bill, qrDataUrl: qr });
+                      }}
+                      className="flex-1 min-w-[110px] py-xs px-sm rounded-xs border border-border bg-surface text-label-sm font-label inline-flex items-center justify-center gap-xs"
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>QR / Confirm</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={upiBusy}
+                      onClick={async () => {
+                        setUpiBusy(true);
+                        try {
+                          const res = await simulateUpiQrPaid(bill.intent.id);
+                          await onFinalizePaidBill(res, bill);
+                        } finally {
+                          setUpiBusy(false);
+                        }
+                      }}
+                      className="flex-1 min-w-[110px] py-xs px-sm rounded-xs bg-success text-on-primary text-label-sm font-label disabled:opacity-50"
+                    >
+                      Mark Credited
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await cancelUpiQrIntent(bill.intent.id).catch(() => {});
+                        setPendingUpiBills((prev) => prev.filter((b) => b.intent.id !== bill.intent.id));
+                      }}
+                      className="p-xs rounded-xs border border-border text-on-surface-muted hover:text-danger hover:bg-danger-soft"
+                      aria-label={`Cancel ${bill.intent.id}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <table className="hidden md:table w-full text-left border-collapse text-body-sm">
           <thead className="bg-surface-muted border-b border-border">
             <tr>
               <th className="px-md py-md text-label-md text-on-surface-muted">Intent ID</th>
@@ -183,7 +258,82 @@ export default function PendingUpiQueue({
               </span>
             </span>
           </div>
-          <table className="w-full text-left border-collapse text-body-sm">
+          {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-border">
+          {pendingUpiBills.length === 0 ? (
+            <div className="px-lg py-xl text-center text-body-sm text-on-surface-muted">
+              No pending UPI QR slips right now. Generate a UPI QR bill in POS Billing to track it here.
+            </div>
+          ) : (
+            pendingUpiBills.map((bill) => {
+              const payableDisplay =
+                Number(bill.intent.payableAmount || bill.grandTotal) % 1 === 0
+                  ? formatINR(bill.grandTotal)
+                  : `₹${Number(bill.intent.payableAmount).toFixed(2)}`;
+              return (
+                <div key={bill.intent.id} className="p-md flex flex-col gap-sm">
+                  <div className="flex items-start justify-between gap-sm">
+                    <div className="min-w-0">
+                      <span className="font-mono text-mono-sm font-bold text-primary">{bill.intent.id}</span>
+                      <p className="font-medium text-on-surface truncate">{bill.customerName}</p>
+                      <p className="text-label-sm text-on-surface-muted font-mono truncate">
+                        {bill.items?.length || 0} item(s){bill.intent.upiVpa ? ` · ${bill.intent.upiVpa}` : ''}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-bold text-primary tabular-nums">{payableDisplay}</p>
+                      <span className="inline-block px-sm py-0.5 rounded-full bg-warning-soft text-on-warning-soft text-label-sm">
+                        {bill.intent.status || 'PENDING'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-xs">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const qr = bill.qrDataUrl || (await generateQrDataUrl(bill.upiUri, 240));
+                        setInspectUpiBill({ ...bill, qrDataUrl: qr });
+                      }}
+                      className="flex-1 min-w-[110px] py-xs px-sm rounded-xs border border-border bg-surface text-label-sm font-label inline-flex items-center justify-center gap-xs"
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>QR / Confirm</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={upiBusy}
+                      onClick={async () => {
+                        setUpiBusy(true);
+                        try {
+                          const res = await simulateUpiQrPaid(bill.intent.id);
+                          await onFinalizePaidBill(res, bill);
+                        } finally {
+                          setUpiBusy(false);
+                        }
+                      }}
+                      className="flex-1 min-w-[110px] py-xs px-sm rounded-xs bg-success text-on-primary text-label-sm font-label disabled:opacity-50"
+                    >
+                      Mark Credited
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await cancelUpiQrIntent(bill.intent.id).catch(() => {});
+                        setPendingUpiBills((prev) => prev.filter((b) => b.intent.id !== bill.intent.id));
+                      }}
+                      className="p-xs rounded-xs border border-border text-on-surface-muted hover:text-danger hover:bg-danger-soft"
+                      aria-label={`Cancel ${bill.intent.id}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <table className="hidden md:table w-full text-left border-collapse text-body-sm">
             <thead className="bg-surface-muted border-b border-border">
               <tr>
                 <th className="px-md py-md text-label-md text-on-surface-muted">Intent ID</th>
