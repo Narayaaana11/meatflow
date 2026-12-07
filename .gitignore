@@ -7,7 +7,6 @@ dist/
 .wrangler/
 .vite/
 .vercel/
-api/index.mjs
 *.sqlite
 *.sqlite-*
 *.log
