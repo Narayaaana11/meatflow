@@ -27,6 +27,7 @@ const createCustomerOrderRoute = createRoute({
             summary: z.string().min(1),
             total: z.number().nonnegative(),
             advance: z.number().nonnegative().default(0),
+            advanceMethod: z.enum(['UPI', 'Cash', 'Card', 'Bank']).optional().default('UPI'),
             balance: z.number().nonnegative().optional(),
             schedule: z.string().min(1),
             status: z.string().default('Confirmed'),
@@ -50,11 +51,11 @@ ordersRoutes.openapi(createCustomerOrderRoute, async (c) => {
   const balance = body.balance ?? Math.max(0, body.total - body.advance);
   const branch = body.branch || shopRow?.branch || 'Main Counter';
 
-  await c.env.DB.prepare(
-    `INSERT INTO customer_orders (shop_id, id, customer, type, items, summary, total, advance, balance, schedule, status, branch)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  )
-    .bind(
+  const stmts: D1PreparedStatement[] = [
+    c.env.DB.prepare(
+      `INSERT INTO customer_orders (shop_id, id, customer, type, items, summary, total, advance, balance, schedule, status, branch)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
       auth.shopId,
       id,
       body.customer,
@@ -67,8 +68,48 @@ ordersRoutes.openapi(createCustomerOrderRoute, async (c) => {
       body.schedule,
       body.status,
       branch
+    ),
+  ];
+
+  if (body.advance > 0) {
+    const txnId = await nextSequentialCode(c.env.DB, 'transactions', 'txn_id', auth.shopId, 'TXN-2026-', 1, 4);
+    const dateLong = formatDateIST();
+    const nowDt = formatNowIST();
+    stmts.push(
+      c.env.DB.prepare(
+        `INSERT INTO transactions (
+          shop_id, txn_id, invoice_id, customer, product, detail, type, method,
+          bill_value, collected, status, date, datetime, branch, items_json, created_iso
+        ) VALUES (?, ?, ?, ?, ?, ?, 'Advance Order', ?, ?, ?, 'Paid', ?, ?, ?, '[]', ?)`
+      ).bind(
+        auth.shopId,
+        txnId,
+        id,
+        body.customer,
+        `Advance · ${body.items.slice(0, 60)}`,
+        `Advance received for ${id} (${body.items})`,
+        body.advanceMethod || 'UPI',
+        body.advance,
+        body.advance,
+        dateLong,
+        nowDt,
+        branch,
+        new Date().toISOString()
+      )
+    );
+  }
+
+  stmts.push(
+    c.env.DB.prepare('INSERT INTO activity_logs (shop_id, id, actor, action, time) VALUES (?, ?, ?, ?, ?)').bind(
+      auth.shopId,
+      uid('log'),
+      `${auth.name} (${auth.role})`,
+      `created customer order ${id} (${body.customer})`,
+      formatNowIST()
     )
-    .run();
+  );
+
+  await c.env.DB.batch(stmts);
 
   const bootstrap = await loadShopBootstrap(c.env.DB, auth.shopId);
   return c.json({ id, bootstrap }, 201);

@@ -275,7 +275,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={skuForm.retail}
-                  onChange={(e) => setSkuForm({ ...skuForm, retail: Number(e.target.value) || 0 })}
+                  onChange={(e) => setSkuForm({ ...skuForm, retail: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -284,7 +284,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={skuForm.wholesale}
-                  onChange={(e) => setSkuForm({ ...skuForm, wholesale: Number(e.target.value) || 0 })}
+                  onChange={(e) => setSkuForm({ ...skuForm, wholesale: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -293,7 +293,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={skuForm.bulk}
-                  onChange={(e) => setSkuForm({ ...skuForm, bulk: Number(e.target.value) || 0 })}
+                  onChange={(e) => setSkuForm({ ...skuForm, bulk: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -314,7 +314,7 @@ export default function CutInventoryPage() {
                   type="number"
                   step="0.5"
                   value={skuForm.stockKg}
-                  onChange={(e) => setSkuForm({ ...skuForm, stockKg: Number(e.target.value) || 0 })}
+                  onChange={(e) => setSkuForm({ ...skuForm, stockKg: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -324,7 +324,7 @@ export default function CutInventoryPage() {
                   type="number"
                   step="0.5"
                   value={skuForm.reorder}
-                  onChange={(e) => setSkuForm({ ...skuForm, reorder: Number(e.target.value) || 0 })}
+                  onChange={(e) => setSkuForm({ ...skuForm, reorder: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -343,6 +343,11 @@ export default function CutInventoryPage() {
                 onClick={async () => {
                   await createCatalogItem({
                     ...skuForm,
+                    retail: Number(skuForm.retail) || 0,
+                    wholesale: Number(skuForm.wholesale) || 0,
+                    bulk: Number(skuForm.bulk) || 0,
+                    stockKg: Number(skuForm.stockKg) || 0,
+                    reorder: Number(skuForm.reorder) || 0,
                     unit: skuForm.unit || undefined,
                   });
                   setSkuForm({ ...skuForm, name: '' });
@@ -378,7 +383,7 @@ export default function CutInventoryPage() {
                 type="number"
                 step="0.1"
                 value={adjDelta}
-                onChange={(e) => setAdjDelta(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setAdjDelta(e.target.value)}
                 className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
               />
             </label>
@@ -432,7 +437,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={editingSku.retail}
-                  onChange={(e) => setEditingSku({ ...editingSku, retail: Number(e.target.value) || 0 })}
+                  onChange={(e) => setEditingSku({ ...editingSku, retail: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -441,7 +446,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={editingSku.wholesale}
-                  onChange={(e) => setEditingSku({ ...editingSku, wholesale: Number(e.target.value) || 0 })}
+                  onChange={(e) => setEditingSku({ ...editingSku, wholesale: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -450,7 +455,7 @@ export default function CutInventoryPage() {
                 <input
                   type="number"
                   value={editingSku.bulk}
-                  onChange={(e) => setEditingSku({ ...editingSku, bulk: Number(e.target.value) || 0 })}
+                  onChange={(e) => setEditingSku({ ...editingSku, bulk: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -461,7 +466,7 @@ export default function CutInventoryPage() {
                   step="0.5"
                   min="0"
                   value={editingSku.stockKg}
-                  onChange={(e) => setEditingSku({ ...editingSku, stockKg: Math.max(0, Number(e.target.value) || 0) })}
+                  onChange={(e) => setEditingSku({ ...editingSku, stockKg: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -480,10 +485,10 @@ export default function CutInventoryPage() {
                 onClick={async () => {
                   await updateCatalogItem(editingSku.id, {
                     name: editingSku.name.trim(),
-                    retail: editingSku.retail,
-                    wholesale: editingSku.wholesale,
-                    bulk: editingSku.bulk,
-                    stockKg: editingSku.stockKg,
+                    retail: Number(editingSku.retail) || 0,
+                    wholesale: Number(editingSku.wholesale) || 0,
+                    bulk: Number(editingSku.bulk) || 0,
+                    stockKg: Math.max(0, Number(editingSku.stockKg) || 0),
                   });
                   setEditingSku(null);
                 }}
@@ -510,7 +515,7 @@ export default function CutInventoryPage() {
                 step="0.5"
                 min="0"
                 value={reorderVal}
-                onChange={(e) => setReorderVal(Math.max(0, Number(e.target.value) || 0))}
+                onChange={(e) => setReorderVal(e.target.value)}
                 className="px-md py-sm rounded-sm border border-border tabular-nums"
               />
             </label>

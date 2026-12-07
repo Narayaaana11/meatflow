@@ -43,6 +43,7 @@ export default function CustomerOrdersPage() {
     schedule: `${formatTodayIST()}, 06:30 PM`,
     total: 0,
     advance: 0,
+    advanceMethod: 'UPI',
   });
 
   useEffect(() => {
@@ -477,7 +478,7 @@ export default function CustomerOrdersPage() {
                 <input
                   type="number"
                   value={newOrder.total}
-                  onChange={(e) => setNewOrder({ ...newOrder, total: Number(e.target.value) })}
+                  onChange={(e) => setNewOrder({ ...newOrder, total: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -486,10 +487,20 @@ export default function CustomerOrdersPage() {
                 <input
                   type="number"
                   value={newOrder.advance}
-                  onChange={(e) => setNewOrder({ ...newOrder, advance: Number(e.target.value) })}
+                  onChange={(e) => setNewOrder({ ...newOrder, advance: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
+              {Number(newOrder.advance) > 0 && (
+                <label className="flex flex-col gap-xs sm:col-span-2">
+                  <span className="text-label-md text-on-surface">Advance Payment Mode (logged to Transactions)</span>
+                  <CustomSelect
+                    value={newOrder.advanceMethod}
+                    onChange={(val) => setNewOrder({ ...newOrder, advanceMethod: val })}
+                    options={['UPI', 'Cash', 'Card', 'Bank']}
+                  />
+                </label>
+              )}
               <div className="sm:col-span-2 p-sm rounded-sm bg-background border border-border flex items-center justify-between text-body-sm">
                 <span className="text-on-surface-muted">Remaining Balance Due on Pickup/Delivery</span>
                 <strong className="text-primary tabular-nums">
@@ -511,10 +522,12 @@ export default function CustomerOrdersPage() {
                 onClick={async () => {
                   await createCustomerOrder({
                     ...newOrder,
+                    total: Number(newOrder.total) || 0,
+                    advance: Number(newOrder.advance) || 0,
                     customer: newOrder.customer.trim(),
                     items: newOrder.items.trim(),
                     summary: newOrder.items.trim(),
-                    balance: Math.max(0, Number(newOrder.total) - Number(newOrder.advance)),
+                    balance: Math.max(0, (Number(newOrder.total) || 0) - (Number(newOrder.advance) || 0)),
                   });
                   setNewOrder((prev) => ({ ...prev, items: '', total: 0, advance: 0 }));
                   setCreateOpen(false);

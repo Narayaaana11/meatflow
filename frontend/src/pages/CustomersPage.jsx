@@ -186,7 +186,7 @@ export default function CustomersPage() {
                 min="1"
                 max={collectTarget.pending}
                 value={collectAmt}
-                onChange={(e) => setCollectAmt(Number(e.target.value))}
+                onChange={(e) => setCollectAmt(e.target.value)}
                 className="px-md py-sm rounded-sm border border-border tabular-nums"
               />
             </label>

@@ -184,7 +184,7 @@ export default function SuppliersPage() {
                 min="1"
                 max={payTarget.payable}
                 value={payAmt}
-                onChange={(e) => setPayAmt(Number(e.target.value))}
+                onChange={(e) => setPayAmt(e.target.value)}
                 className="px-md py-sm rounded-sm border border-border tabular-nums"
               />
             </label>

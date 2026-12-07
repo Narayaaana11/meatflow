@@ -173,7 +173,7 @@ analyticsRoutes.openapi(analyticsRoute, async (c) => {
     return inRange(parseTxnDate(t), range, now);
   });
 
-  const salesInvoices = activeSales.filter((t) => t.type !== 'Credit settlement');
+  const salesInvoices = activeSales.filter((t) => t.type !== 'Credit settlement' && t.type !== 'Advance Order');
 
   let revenue = 0;
   let collected = 0;

@@ -175,19 +175,66 @@ function DesktopSmartPOSPage() {
             : `${matchedCust.name} (${matchedCust.mobile})`
           : posPreload.customer || 'Walk-in Customer'
       );
-      setCart([
-        {
-          id: `ord-${Date.now()}`,
-          name: posPreload.items,
-          weight: 1,
-          rate: posPreload.balance,
-          isLivestock: false,
-          units: 0,
-        },
-      ]);
-      setSkipStockDeduction(true);
+      const allCuts = [
+        ...(catalog.chicken || []),
+        ...(catalog.mutton || []),
+        ...(catalog.seafood || []),
+        ...(catalog.pork || []),
+        ...(catalog.beef || []),
+        ...(catalog.other || []),
+      ];
+      const parsedCart = [];
+      const parts = String(posPreload.items || '').split(',').map((s) => s.trim()).filter(Boolean);
+      for (const part of parts) {
+        const m = part.match(/^(.+?)\s*\((\d+(?:\.\d+)?)\s*(kg|tray)\)$/i);
+        if (!m) continue;
+        const cutName = m[1].trim();
+        const qty = Number(m[2]);
+        const unit = m[3].toLowerCase();
+        const matchedCut = allCuts.find((c) => c.name.toLowerCase() === cutName.toLowerCase());
+        if (matchedCut && qty > 0) {
+          parsedCart.push({
+            id: `ord-${matchedCut.id}-${Date.now()}-${parsedCart.length}`,
+            name: matchedCut.name,
+            weight: qty,
+            rate: Number(matchedCut.wholesale || matchedCut.retail || 0),
+            unit: matchedCut.unit || unit,
+            stockKg: Number(matchedCut.stockKg ?? 0),
+            isLivestock: false,
+            units: unit === 'tray' ? Math.max(1, Math.round(qty)) : 0,
+          });
+        }
+      }
+
+      if (parsedCart.length > 0 && Number(posPreload.total || 0) > 0) {
+        const parsedSubtotal = parsedCart.reduce((acc, item) => acc + Math.round(item.weight * item.rate), 0);
+        const targetBalance = Number(posPreload.balance ?? posPreload.total ?? 0);
+        const effectiveDiscount = Math.max(0, parsedSubtotal - targetBalance);
+        setCart(parsedCart);
+        setDiscount(effectiveDiscount);
+        setNotes(
+          posPreload.advance > 0
+            ? `Order ${posPreload.id} · Advance ₹${posPreload.advance} already paid`
+            : `Order ${posPreload.id}`
+        );
+        setSkipStockDeduction(false);
+        showToast(`Loaded ${posPreload.id} (${parsedCart.length} cuts, balance ${formatINR(targetBalance)})`);
+      } else {
+        setCart([
+          {
+            id: `ord-${Date.now()}`,
+            name: posPreload.items,
+            weight: 1,
+            rate: posPreload.balance,
+            isLivestock: false,
+            units: 0,
+          },
+        ]);
+        setDiscount(0);
+        setSkipStockDeduction(true);
+        showToast(`Loaded ${posPreload.id} into POS`);
+      }
       setLinkedOrderId(posPreload.id);
-      showToast(`Loaded ${posPreload.id} into POS (no duplicate stock deduction)`);
       setPosPreload(null);
     }
   }, [posPreload, customers, setPosPreload, showToast]);
@@ -460,7 +507,7 @@ function DesktopSmartPOSPage() {
                       step="0.05"
                       min="0.05"
                       value={quickWeight}
-                      onChange={(e) => setQuickWeight(parseFloat(e.target.value) || 0.25)}
+                      onChange={(e) => setQuickWeight(e.target.value)}
                       className="w-20 px-sm py-xs rounded-xs border border-border bg-surface text-body-sm text-on-surface tabular-nums text-right"
                     />
                     <span className="text-label-sm text-on-surface-muted">kg</span>
@@ -603,7 +650,7 @@ function DesktopSmartPOSPage() {
                     type="number"
                     min="1"
                     value={lsUnits}
-                    onChange={(e) => setLsUnits(parseInt(e.target.value, 10) || 1)}
+                    onChange={(e) => setLsUnits(e.target.value)}
                     className="px-sm py-xs rounded-xs border border-border bg-surface text-body-md tabular-nums"
                   />
                 </label>
@@ -614,7 +661,7 @@ function DesktopSmartPOSPage() {
                     step="0.05"
                     min="0.1"
                     value={lsWeight}
-                    onChange={(e) => setLsWeight(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => setLsWeight(e.target.value)}
                     className="px-sm py-xs rounded-xs border border-border bg-surface text-body-md tabular-nums"
                   />
                 </label>
@@ -624,7 +671,7 @@ function DesktopSmartPOSPage() {
                     type="number"
                     min="1"
                     value={lsRate}
-                    onChange={(e) => setLsRate(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => setLsRate(e.target.value)}
                     className="px-sm py-xs rounded-xs border border-border bg-surface text-body-md tabular-nums"
                   />
                 </label>
@@ -632,8 +679,8 @@ function DesktopSmartPOSPage() {
 
               <div className="p-md rounded-sm bg-primary-soft border border-primary/30 flex flex-wrap items-center justify-between gap-sm">
                 <span className="text-label-md font-label text-on-primary-soft tabular-nums">
-                  {lsUnits} Units | {Number(lsWeight).toFixed(2)} kg | ₹{lsRate}/kg |{' '}
-                  {formatINR(lsWeight * lsRate)}
+                  {Number(lsUnits) || 1} Units | {(Number(lsWeight) || 0).toFixed(2)} kg | ₹{Number(lsRate) || 0}/kg |{' '}
+                  {formatINR((Number(lsWeight) || 0) * (Number(lsRate) || 0))}
                 </span>
                 <button
                   type="button"
@@ -936,7 +983,7 @@ function DesktopSmartPOSPage() {
                 type="number"
                 min="0"
                 value={discount}
-                onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setDiscount(e.target.value)}
                 className="w-24 px-sm py-xs rounded-xs border border-border bg-surface text-right tabular-nums text-body-sm"
               />
             </div>
@@ -987,7 +1034,7 @@ function DesktopSmartPOSPage() {
                   type="number"
                   min="0"
                   value={amountReceived}
-                  onChange={(e) => setAmountReceived(parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setAmountReceived(e.target.value)}
                   className="px-sm py-xs rounded-xs border border-border bg-surface text-body-md tabular-nums font-medium"
                 />
               </label>

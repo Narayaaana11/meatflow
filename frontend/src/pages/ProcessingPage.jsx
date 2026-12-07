@@ -67,9 +67,9 @@ export default function ProcessingPage() {
 
   const batchId = useMemo(() => computeNextBatchId(processingHistory), [processingHistory]);
 
-  const saleable = +(curryCut + boneless + legsWings).toFixed(2);
-  const totalWaste = +(waste + loss).toFixed(2);
-  const diff = +(inputWeight - (saleable + liver + totalWaste)).toFixed(2);
+  const saleable = +((Number(curryCut) || 0) + (Number(boneless) || 0) + (Number(legsWings) || 0)).toFixed(2);
+  const totalWaste = +((Number(waste) || 0) + (Number(loss) || 0)).toFixed(2);
+  const diff = +(inputWeight - (saleable + (Number(liver) || 0) + totalWaste)).toFixed(2);
   const yieldPct = inputWeight > 0 ? (saleable / inputWeight) * 100 : 0;
   const mismatch = inputWeight > 0 && Math.abs(diff) > 0.05;
 
@@ -183,7 +183,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={curryCut}
-                    onChange={(e) => setCurryCut(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setCurryCut(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>
@@ -196,7 +196,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={boneless}
-                    onChange={(e) => setBoneless(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setBoneless(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>
@@ -209,7 +209,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={legsWings}
-                    onChange={(e) => setLegsWings(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setLegsWings(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>
@@ -220,7 +220,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={liver}
-                    onChange={(e) => setLiver(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setLiver(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>
@@ -231,7 +231,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={waste}
-                    onChange={(e) => setWaste(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setWaste(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>
@@ -242,7 +242,7 @@ export default function ProcessingPage() {
                     step="0.05"
                     min="0"
                     value={loss}
-                    onChange={(e) => setLoss(Math.max(0, parseFloat(e.target.value) || 0))}
+                    onChange={(e) => setLoss(e.target.value)}
                     className="px-md py-sm rounded-sm border border-border tabular-nums"
                   />
                 </label>

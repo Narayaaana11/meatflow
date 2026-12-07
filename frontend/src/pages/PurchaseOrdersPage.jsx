@@ -300,7 +300,7 @@ export default function PurchaseOrdersPage() {
                 <input
                   type="number"
                   value={newPo.units}
-                  onChange={(e) => setNewPo({ ...newPo, units: Number(e.target.value) })}
+                  onChange={(e) => setNewPo({ ...newPo, units: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -310,7 +310,7 @@ export default function PurchaseOrdersPage() {
                   type="number"
                   step="0.5"
                   value={newPo.expectedWt}
-                  onChange={(e) => setNewPo({ ...newPo, expectedWt: Number(e.target.value) })}
+                  onChange={(e) => setNewPo({ ...newPo, expectedWt: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -319,7 +319,7 @@ export default function PurchaseOrdersPage() {
                 <input
                   type="number"
                   value={newPo.rate}
-                  onChange={(e) => setNewPo({ ...newPo, rate: Number(e.target.value) })}
+                  onChange={(e) => setNewPo({ ...newPo, rate: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -343,7 +343,7 @@ export default function PurchaseOrdersPage() {
               <div className="flex flex-col justify-end p-sm rounded-sm bg-primary-soft border border-primary/20">
                 <span className="text-label-sm text-on-primary-soft">Estimated Total</span>
                 <strong className="font-headline text-headline-sm text-primary tabular-nums">
-                  {formatINR(newPo.expectedWt * newPo.rate)}
+                  {formatINR((Number(newPo.expectedWt) || 0) * (Number(newPo.rate) || 0))}
                 </strong>
               </div>
             </div>
@@ -361,8 +361,11 @@ export default function PurchaseOrdersPage() {
                 onClick={async () => {
                   await createPurchaseOrder({
                     ...newPo,
+                    units: Number(newPo.units) || 1,
+                    expectedWt: Number(newPo.expectedWt) || 0,
+                    rate: Number(newPo.rate) || 0,
                     supplier: newPo.supplier.trim(),
-                    value: Math.round(newPo.expectedWt * newPo.rate),
+                    value: Math.round((Number(newPo.expectedWt) || 0) * (Number(newPo.rate) || 0)),
                   });
                   setCreateOpen(false);
                 }}
@@ -387,7 +390,7 @@ export default function PurchaseOrdersPage() {
               <input
                 type="number"
                 value={receiveForm.units}
-                onChange={(e) => setReceiveForm({ ...receiveForm, units: Number(e.target.value) })}
+                onChange={(e) => setReceiveForm({ ...receiveForm, units: e.target.value })}
                 className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
               />
             </label>
@@ -397,7 +400,7 @@ export default function PurchaseOrdersPage() {
                 type="number"
                 step="0.1"
                 value={receiveForm.weight}
-                onChange={(e) => setReceiveForm({ ...receiveForm, weight: Number(e.target.value) })}
+                onChange={(e) => setReceiveForm({ ...receiveForm, weight: e.target.value })}
                 className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
               />
             </label>
@@ -406,7 +409,7 @@ export default function PurchaseOrdersPage() {
               <input
                 type="number"
                 value={receiveForm.damaged}
-                onChange={(e) => setReceiveForm({ ...receiveForm, damaged: Number(e.target.value) })}
+                onChange={(e) => setReceiveForm({ ...receiveForm, damaged: e.target.value })}
                 className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
               />
             </label>
@@ -424,9 +427,9 @@ export default function PurchaseOrdersPage() {
                 onClick={async () => {
                   await receivePurchaseOrder({
                     poId: receiveTarget.id,
-                    receivedUnits: receiveForm.units,
-                    receivedWt: receiveForm.weight,
-                    damagedUnits: receiveForm.damaged,
+                    receivedUnits: Number(receiveForm.units) || 0,
+                    receivedWt: Number(receiveForm.weight) || 0,
+                    damagedUnits: Number(receiveForm.damaged) || 0,
                   });
                   setReceiveTarget(null);
                 }}

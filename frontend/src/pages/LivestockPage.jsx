@@ -438,7 +438,7 @@ export default function LivestockPage() {
                   type="number"
                   step="0.05"
                   value={newAnimal.weight}
-                  onChange={(e) => setNewAnimal({ ...newAnimal, weight: Number(e.target.value) })}
+                  onChange={(e) => setNewAnimal({ ...newAnimal, weight: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -447,7 +447,7 @@ export default function LivestockPage() {
                 <input
                   type="number"
                   value={newAnimal.rate}
-                  onChange={(e) => setNewAnimal({ ...newAnimal, rate: Number(e.target.value) })}
+                  onChange={(e) => setNewAnimal({ ...newAnimal, rate: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
@@ -507,6 +507,8 @@ export default function LivestockPage() {
                     id: `${fullPrefix}${seq}`,
                     shortId: `${fullPrefix}${seq}`,
                     ...newAnimal,
+                    weight: Number(newAnimal.weight) || 0,
+                    rate: Number(newAnimal.rate) || 0,
                     supplier: newAnimal.supplier.trim(),
                     image:
                       newAnimal.category === 'Goat'
