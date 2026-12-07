@@ -18,6 +18,12 @@ export default function MarketPricesPage() {
   });
 
   useEffect(() => {
+    if (shop.city) {
+      setDistrict(shop.city);
+    }
+  }, [shop.city]);
+
+  useEffect(() => {
     if (marketRates.length > 0 && !marketRates.some((r) => r.product === manualForm.product)) {
       setManualForm((prev) => ({
         ...prev,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calculator, MessageCircle, Printer, Search, ShoppingBag, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -39,8 +39,15 @@ export default function OrdersPage() {
     customerOrders = [],
     pendingUpiBills = [],
     expiredUpiBills = [],
+    refreshPendingUpiBills,
     hasPermission,
   } = useMeatFlow();
+
+  useEffect(() => {
+    if (hasPermission('pos')) {
+      refreshPendingUpiBills();
+    }
+  }, [hasPermission, refreshPendingUpiBills]);
 
   const [dateRange, setDateRange] = useState('All');
   const [sourceFilter, setSourceFilter] = useState('All');

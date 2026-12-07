@@ -190,6 +190,9 @@ export function MeatFlowProvider({ children }) {
       } else {
         setAnalytics(null);
       }
+      if (checkPermission(data.currentUser, data.permissions, 'pos')) {
+        refreshPendingUpiBills();
+      }
       return data;
     } catch {
       setIsAuthenticated(false);

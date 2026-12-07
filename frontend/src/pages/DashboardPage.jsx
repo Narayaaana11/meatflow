@@ -70,7 +70,9 @@ export default function DashboardPage() {
   const lowStockCuts = cutInventory.filter((c) => Number(c.available || 0) <= Number(c.reorder || 0));
   const lowStockCount = lowStockCuts.length;
 
-  const activeSales = transactions.filter((t) => t.status !== 'Refunded' && t.type !== 'Credit settlement');
+  const activeSales = transactions.filter(
+    (t) => t.status !== 'Refunded' && t.type !== 'Credit settlement' && t.type !== 'Advance Order'
+  );
   const fallbackRevenue = activeSales.reduce((acc, t) => acc + Number(t.billValue || 0), 0);
   const fallbackBills = activeSales.length;
   const fallbackPending = customers.reduce((acc, c) => acc + Number(c.pending || 0), 0);

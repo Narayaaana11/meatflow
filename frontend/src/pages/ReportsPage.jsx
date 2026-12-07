@@ -14,7 +14,9 @@ export default function ReportsPage() {
   }, [fetchAnalytics, range]);
 
   const summary = analytics?.summary;
-  const activeSales = transactions.filter((t) => t.status !== 'Refunded' && t.type !== 'Credit settlement');
+  const activeSales = transactions.filter(
+    (t) => t.status !== 'Refunded' && t.type !== 'Credit settlement' && t.type !== 'Advance Order'
+  );
   const revenue = summary?.revenue ?? activeSales.reduce((acc, t) => acc + t.billValue, 0);
   const collected = summary?.collected ?? transactions.filter((t) => t.status !== 'Refunded').reduce((acc, t) => acc + t.collected, 0);
   const purchaseCosts = summary?.purchaseCosts ?? 0;
