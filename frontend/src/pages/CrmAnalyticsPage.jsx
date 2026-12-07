@@ -291,8 +291,8 @@ export default function CrmAnalyticsPage() {
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
-        <main id="overview" className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        <main id="overview" className="min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
           {/* Header */}
           <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
             <div>
