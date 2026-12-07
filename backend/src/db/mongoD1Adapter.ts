@@ -748,8 +748,14 @@ export async function getMongoD1Database(uri: string, dbName = 'meatflow'): Prom
 
   let clientPromise = globalThis.__meatflowMongoClients.get(uri);
   if (!clientPromise) {
-    const client = new MongoClient(uri, { maxPoolSize: 10 });
-    clientPromise = client.connect();
+    const client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 8000,
+    });
+    clientPromise = client.connect().catch((err) => {
+      globalThis.__meatflowMongoClients?.delete(uri);
+      throw err;
+    });
     globalThis.__meatflowMongoClients.set(uri, clientPromise);
   }
 
