@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function SuppliersPage() {
@@ -13,6 +14,7 @@ export default function SuppliersPage() {
   const totalPayable = suppliers.reduce((acc, s) => acc + s.payable, 0);
   const activeSuppliers = suppliers.filter((s) => s.status === 'Active').length;
   const pendingPOs = purchaseOrders.filter((p) => p.status !== 'Completed').length;
+  const pager = usePagination(suppliers, 15);
 
   return (
     <AppShell
@@ -75,7 +77,7 @@ export default function SuppliersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {suppliers.map((s) => (
+              {pager.paginatedItems.map((s) => (
                 <tr key={s.id} className="hover:bg-surface-muted">
                   <td className="px-md py-md font-medium">{s.name}</td>
                   <td className="px-md py-md">{s.contact}</td>
@@ -115,6 +117,16 @@ export default function SuppliersPage() {
               ))}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              totalItems={pager.totalItems}
+              pageSize={pager.pageSize}
+              onPageChange={pager.setPage}
+              onPageSizeChange={pager.setPageSize}
+            />
+          </div>
         </div>
       </main>
 

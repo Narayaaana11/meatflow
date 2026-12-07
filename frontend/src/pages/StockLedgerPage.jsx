@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function StockLedgerPage() {
@@ -7,6 +8,7 @@ export default function StockLedgerPage() {
   const [filter, setFilter] = useState('All Movements');
 
   const filtered = ledger.filter((row) => filter === 'All Movements' || row.category === filter);
+  const pager = usePagination(filtered, 15);
 
   const typeBadge = (type) => {
     if (type.includes('Processing') || type.includes('Purchase')) return 'bg-success-soft text-on-success-soft';
@@ -64,7 +66,7 @@ export default function StockLedgerPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {filtered.map((row) => (
+              {pager.paginatedItems.map((row) => (
                 <tr key={row.id} className="hover:bg-surface-muted">
                   <td className="px-md py-md">{row.datetime}</td>
                   <td
@@ -98,6 +100,16 @@ export default function StockLedgerPage() {
               ))}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              totalItems={pager.totalItems}
+              pageSize={pager.pageSize}
+              onPageChange={pager.setPage}
+              onPageSizeChange={pager.setPageSize}
+            />
+          </div>
         </div>
       </main>
     </AppShell>

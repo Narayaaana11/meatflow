@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calculator, MessageCircle, Printer, Search, ShoppingBag, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 import { printThermalReceipt, shareReceiptWhatsApp } from '../lib/printReceipt';
 
@@ -155,6 +156,8 @@ export default function OrdersPage() {
     });
   }, [unifiedOrders, branchFilter, sourceFilter, dateRange, q]);
 
+  const pager = usePagination(filteredOrders, 15);
+
   const todayOrdersCount = useMemo(
     () =>
       unifiedOrders.filter((o) => {
@@ -305,7 +308,7 @@ export default function OrdersPage() {
               <p className="text-body-sm text-on-surface-muted">No orders match your current filters.</p>
             </div>
           ) : (
-            filteredOrders.map((o) => (
+            pager.paginatedItems.map((o) => (
               <button
                 key={o.uid}
                 type="button"
@@ -359,7 +362,7 @@ export default function OrdersPage() {
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((o) => (
+                pager.paginatedItems.map((o) => (
                   <tr
                     key={o.uid}
                     onClick={() => setSelectedOrder(o)}
@@ -389,6 +392,14 @@ export default function OrdersPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={pager.page}
+          totalPages={pager.totalPages}
+          totalItems={pager.totalItems}
+          pageSize={pager.pageSize}
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
       </main>
 
       {/* Order Detail Modal */}

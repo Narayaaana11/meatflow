@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CutInventoryPage() {
@@ -64,6 +65,7 @@ export default function CutInventoryPage() {
       (row.category === 'Other' || isCategoryEnabled(shop.categories, row.category)) &&
       (filter === 'All Cuts' || row.category === filter)
   );
+  const pager = usePagination(filtered, 15);
 
   const handleSaveAdjustment = async () => {
     if (!adjProduct || (requireReason && !adjReason.trim())) return;
@@ -130,7 +132,7 @@ export default function CutInventoryPage() {
 
         {/* Mobile Card View (< md) */}
         <div className="md:hidden flex flex-col gap-sm">
-          {filtered.map((row) => {
+          {pager.paginatedItems.map((row) => {
             const isLow = row.available <= row.reorder;
             const catSku = allCatalog.find((ci) => ci.name.toLowerCase() === row.product.toLowerCase());
             return (
@@ -238,7 +240,7 @@ export default function CutInventoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {filtered.map((row) => {
+              {pager.paginatedItems.map((row) => {
                 const isLow = row.available <= row.reorder;
                 const catSku = allCatalog.find((ci) => ci.name.toLowerCase() === row.product.toLowerCase());
                 return (
@@ -333,6 +335,14 @@ export default function CutInventoryPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={pager.page}
+          totalPages={pager.totalPages}
+          totalItems={pager.totalItems}
+          pageSize={pager.pageSize}
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
       </main>
 
       {/* Add Product / Cut SKU Modal */}

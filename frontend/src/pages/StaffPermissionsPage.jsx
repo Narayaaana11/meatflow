@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { useMeatFlow } from '../context/MeatFlowContext';
 
 const ROLES = ['Owner', 'Admin', 'Cashier', 'Inventory Mgr', 'Processor'];
@@ -13,6 +14,7 @@ export default function StaffPermissionsPage() {
   const [inviteMobile, setInviteMobile] = useState('');
   const [invitePassword, setInvitePassword] = useState('meatflow2026');
   const [inviteRole, setInviteRole] = useState('Cashier');
+  const logPager = usePagination(activityLogs, 10);
 
   return (
     <AppShell
@@ -110,7 +112,7 @@ export default function StaffPermissionsPage() {
         <section className="bg-surface border border-border rounded p-xl flex flex-col gap-md">
           <h2 className="font-headline text-headline-md text-on-surface">Recent User Activity Logs</h2>
           <ul className="divide-y divide-border text-body-sm">
-            {activityLogs.map((log) => (
+            {logPager.paginatedItems.map((log) => (
               <li key={log.id} className="py-sm flex justify-between gap-md">
                 <span>
                   <strong>{log.actor}</strong> {log.action}
@@ -119,6 +121,14 @@ export default function StaffPermissionsPage() {
               </li>
             ))}
           </ul>
+          <Pagination
+            page={logPager.page}
+            totalPages={logPager.totalPages}
+            totalItems={logPager.totalItems}
+            pageSize={logPager.pageSize}
+            onPageChange={logPager.setPage}
+            onPageSizeChange={logPager.setPageSize}
+          />
         </section>
       </main>
 

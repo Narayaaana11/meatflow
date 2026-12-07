@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 import { printThermalReceipt } from '../lib/printReceipt';
 
@@ -35,6 +36,7 @@ export default function TransactionsPage() {
     if (filter === 'Refunded') return t.status === 'Refunded';
     return t.method.toLowerCase().includes(filter.toLowerCase());
   });
+  const pager = usePagination(filtered, 15);
 
   const totalOutstanding = customers.reduce((acc, c) => acc + c.pending, 0);
   const nonRefunded = branchFiltered.filter((t) => t.status !== 'Refunded');
@@ -189,7 +191,7 @@ export default function TransactionsPage() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((t) => (
+                pager.paginatedItems.map((t) => (
                   <tr
                     key={t.txnId}
                     onClick={() => setSelectedTxn(t)}
@@ -219,6 +221,16 @@ export default function TransactionsPage() {
               )}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              totalItems={pager.totalItems}
+              pageSize={pager.pageSize}
+              onPageChange={pager.setPage}
+              onPageSizeChange={pager.setPageSize}
+            />
+          </div>
         </div>
       </main>
 

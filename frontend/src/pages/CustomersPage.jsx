@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CustomersPage() {
@@ -15,6 +16,7 @@ export default function CustomersPage() {
   const wholesaleCount = customers.filter((c) => c.category === 'Wholesale').length;
   const retailCount = customers.filter((c) => c.category === 'Retail').length;
   const activeCount = customers.filter((c) => c.orders > 0).length;
+  const pager = usePagination(customers, 15);
 
   return (
     <AppShell
@@ -74,7 +76,7 @@ export default function CustomersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {customers.map((c) => (
+              {pager.paginatedItems.map((c) => (
                 <tr key={c.id} className="hover:bg-surface-muted">
                   <td className="px-md py-md font-medium">{c.name}</td>
                   <td className="px-md py-md">{c.mobile}</td>
@@ -119,6 +121,16 @@ export default function CustomersPage() {
               ))}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              totalItems={pager.totalItems}
+              pageSize={pager.pageSize}
+              onPageChange={pager.setPage}
+              onPageSizeChange={pager.setPageSize}
+            />
+          </div>
         </div>
       </main>
 

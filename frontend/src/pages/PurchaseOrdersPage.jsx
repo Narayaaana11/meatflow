@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function PurchaseOrdersPage() {
   const { purchaseOrders, suppliers, cutInventory, createPurchaseOrder, receivePurchaseOrder } = useMeatFlow();
+  const pager = usePagination(purchaseOrders, 15);
   const [createOpen, setCreateOpen] = useState(false);
   const [receiveTarget, setReceiveTarget] = useState(null);
   const [customSupplierMode, setCustomSupplierMode] = useState(false);
@@ -114,7 +116,7 @@ export default function PurchaseOrdersPage() {
               </button>
             </div>
           ) : (
-            purchaseOrders.map((po) => (
+            pager.paginatedItems.map((po) => (
               <div key={po.id} className="bg-surface border border-border rounded p-md flex flex-col gap-sm">
                 <div className="flex items-start justify-between gap-sm">
                   <div className="min-w-0">
@@ -190,7 +192,7 @@ export default function PurchaseOrdersPage() {
                   </td>
                 </tr>
               ) : (
-                purchaseOrders.map((po) => (
+                pager.paginatedItems.map((po) => (
                   <tr key={po.id} className="hover:bg-surface-muted">
                     <td className="px-md py-md font-mono text-mono-sm text-primary">{po.id}</td>
                     <td className="px-md py-md">{po.supplier}</td>
@@ -231,6 +233,14 @@ export default function PurchaseOrdersPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={pager.page}
+          totalPages={pager.totalPages}
+          totalItems={pager.totalItems}
+          pageSize={pager.pageSize}
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
       </main>
 
       {/* Create Purchase Order Modal */}

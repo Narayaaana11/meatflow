@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function LivestockPage() {
@@ -53,6 +54,8 @@ export default function LivestockPage() {
     if (filter === 'Dead') return a.status === 'Dead';
     return a.category === filter && a.status !== 'Processed';
   });
+
+  const livestockPager = usePagination(filtered, 15);
 
   const groupedBatches = useMemo(() => {
     const map = new Map();
@@ -568,7 +571,7 @@ export default function LivestockPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-body-sm">
-              {filtered.map((a) => {
+              {livestockPager.paginatedItems.map((a) => {
                 const isSelected = selectedAnimalIds.includes(a.id);
                 const isDead = a.status === 'Dead';
                 return (
@@ -635,6 +638,16 @@ export default function LivestockPage() {
               })}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={livestockPager.page}
+              totalPages={livestockPager.totalPages}
+              totalItems={livestockPager.totalItems}
+              pageSize={livestockPager.pageSize}
+              onPageChange={livestockPager.setPage}
+              onPageSizeChange={livestockPager.setPageSize}
+            />
+          </div>
         </div>
         )}
       </main>

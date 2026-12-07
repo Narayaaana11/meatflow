@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function NotificationsPage() {
@@ -99,6 +100,7 @@ export default function NotificationsPage() {
   }, [notifications, cutInventory, purchaseOrders, livestock, customers, pendingUpiBills]);
 
   const filtered = allAlerts.filter((n) => filter === 'All' || n.type === filter);
+  const pager = usePagination(filtered, 15);
 
   const toneStyles = (tone) => {
     if (tone === 'danger') {
@@ -165,7 +167,7 @@ export default function NotificationsPage() {
               No operational alerts in this category right now.
             </div>
           ) : (
-            filtered.map((n) => {
+            pager.paginatedItems.map((n) => {
               const st = toneStyles(n.tone);
               return (
                 <div
@@ -194,6 +196,14 @@ export default function NotificationsPage() {
             })
           )}
         </div>
+        <Pagination
+          page={pager.page}
+          totalPages={pager.totalPages}
+          totalItems={pager.totalItems}
+          pageSize={pager.pageSize}
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
       </main>
     </AppShell>
   );

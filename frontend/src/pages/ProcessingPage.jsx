@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
+import Pagination, { usePagination } from '../components/Pagination';
 import { formatINR, useMeatFlow } from '../context/MeatFlowContext';
 
 function computeNextBatchId(processingHistory = []) {
@@ -25,6 +26,8 @@ export default function ProcessingPage() {
     confirmProcessingBatch,
     showToast,
   } = useMeatFlow();
+
+  const pager = usePagination(processingHistory, 10);
 
   const selectedAnimals = livestock.filter((a) => selectedAnimalIds.includes(a.id) && a.status === 'Available');
   const activeAnimals =
@@ -340,7 +343,7 @@ export default function ProcessingPage() {
                   </td>
                 </tr>
               ) : (
-                processingHistory.map((row) => (
+                pager.paginatedItems.map((row) => (
                   <tr key={row.id}>
                     <td className="px-lg py-md font-mono text-mono-sm text-primary">{row.id}</td>
                     <td className="px-lg py-md tabular-nums">{row.date}</td>
@@ -360,6 +363,16 @@ export default function ProcessingPage() {
               )}
             </tbody>
           </table>
+          <div className="p-sm border-t border-border">
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              totalItems={pager.totalItems}
+              pageSize={pager.pageSize}
+              onPageChange={pager.setPage}
+              onPageSizeChange={pager.setPageSize}
+            />
+          </div>
         </section>
       </main>
     </AppShell>
