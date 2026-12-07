@@ -16,6 +16,7 @@ const MarketPricesPage = lazy(() => import('./pages/MarketPricesPage'));
 const MobileQuickPOSPage = lazy(() => import('./pages/MobileQuickPOSPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage'));
 const PendingQrPaymentsPage = lazy(() => import('./pages/PendingQrPaymentsPage'));
 const PricingPage = lazy(() => import('./pages/PricingPage'));
 const ProcessingPage = lazy(() => import('./pages/ProcessingPage'));
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
           <Route path="/pos" element={<RequireAuth permission="pos"><SmartPOSPage /></RequireAuth>} />
           <Route path="/pending-qr-payments" element={<RequireAuth permission="pos"><PendingQrPaymentsPage /></RequireAuth>} />
+          <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
           <Route path="/customer-orders" element={<RequireAuth><CustomerOrdersPage /></RequireAuth>} />
           <Route path="/purchase-orders" element={<RequireAuth><PurchaseOrdersPage /></RequireAuth>} />
           <Route path="/livestock" element={<RequireAuth><LivestockPage /></RequireAuth>} />

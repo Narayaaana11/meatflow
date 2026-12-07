@@ -93,6 +93,7 @@ export default function AppShell({ title, headerRight, children }) {
       label: 'MAIN',
       items: [
         { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/orders', label: 'Orders', icon: ClipboardList },
         ...(hasPermission('pos') ? [{ to: '/pos', label: 'POS Billing', icon: Calculator }] : []),
         ...(hasPermission('pos')
           ? [
@@ -159,6 +160,7 @@ export default function AppShell({ title, headerRight, children }) {
                 { label: 'Pending QR Payments', to: '/pending-qr-payments' },
               ]
             : []),
+          { label: 'All Orders (Daily & Complete)', to: '/orders' },
           { label: 'Live Livestock (CHK / GOT / SHP)', to: '/livestock' },
           ...(hasPermission('prices') ? [{ label: 'Market Prices & API Rates', to: '/market-prices' }] : []),
         ].filter((x) => x.label.toLowerCase().includes(q)),
