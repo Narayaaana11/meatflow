@@ -8,6 +8,7 @@ export default function PurchaseOrdersPage() {
   const { purchaseOrders, suppliers, cutInventory, createPurchaseOrder, receivePurchaseOrder } = useMeatFlow();
   const [createOpen, setCreateOpen] = useState(false);
   const [receiveTarget, setReceiveTarget] = useState(null);
+  const [customSupplierMode, setCustomSupplierMode] = useState(false);
 
   const poProductOptions = useMemo(() => {
     const liveOptions = [
@@ -97,7 +98,75 @@ export default function PurchaseOrdersPage() {
           </div>
         </section>
 
-        <div className="bg-surface border border-border rounded overflow-x-auto">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden flex flex-col gap-sm">
+          {purchaseOrders.length === 0 ? (
+            <div className="bg-surface border border-border rounded p-xl text-center flex flex-col items-center gap-sm">
+              <p className="text-body-sm text-on-surface-muted">
+                No supplier purchase orders yet. Create one to track expected vs. received weight.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="px-md py-xs rounded-sm bg-primary text-on-primary text-label-md font-label"
+              >
+                + Create Purchase Order
+              </button>
+            </div>
+          ) : (
+            purchaseOrders.map((po) => (
+              <div key={po.id} className="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+                <div className="flex items-start justify-between gap-sm">
+                  <div className="min-w-0">
+                    <span className="font-mono text-mono-sm text-primary">{po.id}</span>
+                    <p className="font-medium text-on-surface truncate">{po.supplier}</p>
+                    <p className="text-body-sm text-on-surface-muted truncate">{po.product}</p>
+                  </div>
+                  <span className={`px-sm py-xs rounded-full text-label-sm shrink-0 ${statusClass(po.status)}`}>
+                    {po.status}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-xs pt-xs border-t border-border text-label-sm tabular-nums">
+                  <div>
+                    <span className="text-on-surface-muted block">Expected</span>
+                    <strong>{po.expectedWt.toFixed(2)} kg</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Received</span>
+                    <strong>{po.receivedWt.toFixed(2)} kg</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Value</span>
+                    <strong>{formatINR(po.value)}</strong>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-xs border-t border-border text-label-sm">
+                  <span className="text-on-surface-muted">{po.units} units · {po.delivery}</span>
+                  {po.status === 'Completed' ? (
+                    <span className="text-on-surface-muted">Verified</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReceiveTarget(po);
+                        setReceiveForm({
+                          units: po.units,
+                          weight: +(po.expectedWt - po.receivedWt).toFixed(2),
+                          damaged: 0,
+                        });
+                      }}
+                      className="px-md py-xs rounded-xs bg-primary text-on-primary font-label"
+                    >
+                      Receive
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block bg-surface border border-border rounded overflow-x-auto">
           <table className="w-full text-left border-collapse text-body-sm">
             <thead className="bg-surface-muted border-b border-border">
               <tr>
@@ -114,43 +183,51 @@ export default function PurchaseOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {purchaseOrders.map((po) => (
-                <tr key={po.id} className="hover:bg-surface-muted">
-                  <td className="px-md py-md font-mono text-mono-sm text-primary">{po.id}</td>
-                  <td className="px-md py-md">{po.supplier}</td>
-                  <td className="px-md py-md">{po.product}</td>
-                  <td className="px-md py-md text-right">{po.units}</td>
-                  <td className="px-md py-md text-right">{po.expectedWt.toFixed(2)} kg</td>
-                  <td className="px-md py-md text-right">{po.receivedWt.toFixed(2)} kg</td>
-                  <td className="px-md py-md text-right font-medium">{formatINR(po.value)}</td>
-                  <td className="px-md py-md">{po.delivery}</td>
-                  <td className="px-md py-md">
-                    <span className={`px-sm py-xs rounded-full text-label-sm ${statusClass(po.status)}`}>
-                      {po.status}
-                    </span>
-                  </td>
-                  <td className="px-md py-md text-right">
-                    {po.status === 'Completed' ? (
-                      <span className="text-on-surface-muted">Verified</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReceiveTarget(po);
-                          setReceiveForm({
-                            units: po.units,
-                            weight: +(po.expectedWt - po.receivedWt).toFixed(2),
-                            damaged: 0,
-                          });
-                        }}
-                        className="text-primary font-label hover:underline"
-                      >
-                        Receive
-                      </button>
-                    )}
+              {purchaseOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-lg py-xl text-center text-body-sm text-on-surface-muted">
+                    No purchase orders yet. Click <strong>+ Create Purchase Order</strong> to log a supplier order.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                purchaseOrders.map((po) => (
+                  <tr key={po.id} className="hover:bg-surface-muted">
+                    <td className="px-md py-md font-mono text-mono-sm text-primary">{po.id}</td>
+                    <td className="px-md py-md">{po.supplier}</td>
+                    <td className="px-md py-md">{po.product}</td>
+                    <td className="px-md py-md text-right">{po.units}</td>
+                    <td className="px-md py-md text-right">{po.expectedWt.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right">{po.receivedWt.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right font-medium">{formatINR(po.value)}</td>
+                    <td className="px-md py-md">{po.delivery}</td>
+                    <td className="px-md py-md">
+                      <span className={`px-sm py-xs rounded-full text-label-sm ${statusClass(po.status)}`}>
+                        {po.status}
+                      </span>
+                    </td>
+                    <td className="px-md py-md text-right">
+                      {po.status === 'Completed' ? (
+                        <span className="text-on-surface-muted">Verified</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReceiveTarget(po);
+                            setReceiveForm({
+                              units: po.units,
+                              weight: +(po.expectedWt - po.receivedWt).toFixed(2),
+                              damaged: 0,
+                            });
+                          }}
+                          className="text-primary font-label hover:underline"
+                        >
+                          Receive
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -172,8 +249,25 @@ export default function PurchaseOrdersPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-md text-body-sm">
               <label className="flex flex-col gap-xs sm:col-span-2">
-                <span className="text-label-md text-on-surface">Supplier</span>
-                {suppliers.length > 0 ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-label-md text-on-surface">Supplier</span>
+                  {suppliers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomSupplierMode((v) => !v);
+                        setNewPo((prev) => ({
+                          ...prev,
+                          supplier: !customSupplierMode ? '' : suppliers[0]?.name || '',
+                        }));
+                      }}
+                      className="text-label-sm font-label text-primary hover:underline"
+                    >
+                      {customSupplierMode ? 'Choose existing supplier' : '+ New supplier'}
+                    </button>
+                  )}
+                </div>
+                {suppliers.length > 0 && !customSupplierMode ? (
                   <CustomSelect
                     searchable
                     searchPlaceholder="Search supplier..."

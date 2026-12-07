@@ -154,20 +154,24 @@ const createPurchaseOrderRoute = createRoute({
 ordersRoutes.openapi(createPurchaseOrderRoute, async (c) => {
   const auth = c.get('auth');
   const body = c.req.valid('json');
-  const [id, shopRow] = await Promise.all([
+  const supplierName = body.supplier.trim();
+  const [id, shopRow, existingSup] = await Promise.all([
     nextSequentialCode(c.env.DB, 'purchase_orders', 'id', auth.shopId, 'PO-2026-', 1, 3),
     c.env.DB.prepare('SELECT branch FROM shops WHERE id = ?').bind(auth.shopId).first<{ branch: string }>(),
+    c.env.DB.prepare('SELECT id FROM suppliers WHERE shop_id = ? AND LOWER(name) = LOWER(?)')
+      .bind(auth.shopId, supplierName)
+      .first<{ id: string }>(),
   ]);
   const branch = body.branch || shopRow?.branch || 'Main Counter';
 
-  await c.env.DB.prepare(
-    `INSERT INTO purchase_orders (shop_id, id, supplier, product, units, expected_wt, received_wt, rate, value, delivery, status, terms, branch)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'Pending', ?, ?)`
-  )
-    .bind(
+  const stmts: D1PreparedStatement[] = [
+    c.env.DB.prepare(
+      `INSERT INTO purchase_orders (shop_id, id, supplier, product, units, expected_wt, received_wt, rate, value, delivery, status, terms, branch)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'Pending', ?, ?)`
+    ).bind(
       auth.shopId,
       id,
-      body.supplier,
+      supplierName,
       body.product,
       body.units,
       body.expectedWt,
@@ -176,8 +180,19 @@ ordersRoutes.openapi(createPurchaseOrderRoute, async (c) => {
       body.delivery,
       body.terms,
       branch
-    )
-    .run();
+    ),
+  ];
+
+  if (!existingSup && supplierName) {
+    stmts.push(
+      c.env.DB.prepare(
+        `INSERT INTO suppliers (shop_id, id, name, contact, category, total_purchases, paid, payable, last_purchase, status)
+         VALUES (?, ?, ?, '', 'Livestock & Meat', 0, 0, 0, '', 'Active')`
+      ).bind(auth.shopId, uid('sup'), supplierName)
+    );
+  }
+
+  await c.env.DB.batch(stmts);
 
   const bootstrap = await loadShopBootstrap(c.env.DB, auth.shopId);
   return c.json({ id, bootstrap }, 201);
