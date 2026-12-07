@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -29,6 +29,10 @@ export default function PendingQrPaymentsPage() {
   } = useMeatFlow();
 
   const [upiBusy, setUpiBusy] = useState(false);
+
+  useEffect(() => {
+    refreshPendingUpiBills();
+  }, [refreshPendingUpiBills]);
 
   const pendingAmount = pendingUpiBills.reduce(
     (acc, b) => acc + Number(b.intent?.payableAmount || b.grandTotal || 0),

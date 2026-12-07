@@ -651,10 +651,10 @@ export function MeatFlowProvider({ children }) {
   );
 
   useEffect(() => {
-    if (isAuthenticated && hasPermission('pos')) {
+    if (isAuthenticated && !isBootstrapping && state.currentUser && hasPermission('pos')) {
       refreshPendingUpiBills();
     }
-  }, [isAuthenticated, hasPermission, refreshPendingUpiBills]);
+  }, [isAuthenticated, isBootstrapping, state.currentUser, hasPermission, refreshPendingUpiBills]);
 
   const hasPendingUpiBills = pendingUpiBills.length > 0;
   useEffect(() => {
