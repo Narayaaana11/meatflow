@@ -980,4 +980,60 @@ describe('MeatFlow Solo Backend API + SQLite/D1', () => {
     const patchJson = await patchRes.json<any>();
     expect(patchJson.lead.status).toBe('Demo Scheduled');
   });
+
+  it('syncs daily district market rates without overwriting POS selling prices until approved', async () => {
+    const login = await (
+      await api('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: '98480 22334', password: 'meatflow2026' }),
+      })
+    ).json<any>();
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${login.accessToken}`,
+    };
+
+    const before = await (await api('/api/v1/bootstrap', { headers: authHeaders })).json<any>();
+    const targetRate = before.marketRates.find((r: any) => r.product === 'Chicken Curry Cut');
+    expect(targetRate).toBeTruthy();
+
+    const syncRes = await api('/api/v1/market-rates/sync', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ district: 'Bhimavaram' }),
+    });
+    expect(syncRes.status).toBe(200);
+    const syncJson = await syncRes.json<any>();
+    expect(syncJson.ok).toBe(true);
+    expect(syncJson.source).toBe('Bhimavaram');
+    expect(syncJson.updatedCount).toBeGreaterThan(0);
+
+    const syncedRow = syncJson.bootstrap.marketRates.find((r: any) => r.id === targetRate.id);
+    expect(syncedRow.source).toBe('Bhimavaram');
+    expect(syncedRow.shopRetail).toBe(targetRate.shopRetail);
+    expect(syncedRow.shopWholesale).toBe(targetRate.shopWholesale);
+
+    // Explicit approval updates both market_rates and catalog_items
+    const putRes = await api('/api/v1/market-rates', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        rates: [
+          {
+            id: targetRate.id,
+            product: targetRate.product,
+            marketRef: syncedRow.marketRef + 10,
+            shopRetail: targetRate.shopRetail + 15,
+            shopWholesale: targetRate.shopWholesale + 10,
+          },
+        ],
+      }),
+    });
+    expect(putRes.status).toBe(200);
+    const putJson = await putRes.json<any>();
+    const updatedCut = putJson.bootstrap.catalog.chicken.find((c: any) => c.name === targetRate.product);
+    expect(updatedCut.retail).toBe(targetRate.shopRetail + 15);
+    expect(updatedCut.wholesale).toBe(targetRate.shopWholesale + 10);
+  });
 });

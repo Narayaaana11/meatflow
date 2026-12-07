@@ -21,5 +21,8 @@
     "ENVIRONMENT": "production",
     "DEMO_OTP_CODE": "4829",
     "ALLOWED_ORIGINS": "*"
+  },
+  "triggers": {
+    "crons": ["30 0 * * *"]
   }
 }

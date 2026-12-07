@@ -8,6 +8,7 @@ import { requireAuth, requirePermission } from '../middleware/auth';
 
 export const partiesRoutes = new OpenAPIHono<AppBindings>();
 partiesRoutes.use('/market-rates', requireAuth, requirePermission('prices'));
+partiesRoutes.use('/market-rates/*', requireAuth, requirePermission('prices'));
 partiesRoutes.use('/customers', requireAuth);
 partiesRoutes.use('/customers/*', requireAuth);
 partiesRoutes.use('/suppliers', requireAuth);
@@ -51,12 +52,25 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
   const nowShort = formatNowIST();
 
   for (const r of rates) {
+    const existing = await db
+      .prepare('SELECT market_ref FROM market_rates WHERE shop_id = ? AND id = ?')
+      .bind(auth.shopId, r.id)
+      .first<{ market_ref: number }>();
+    const prevVal = existing ? Number(existing.market_ref || 0) : null;
+    const nextRef = r.marketRef !== undefined ? Number(r.marketRef) : prevVal;
+    const computedDelta =
+      r.delta ??
+      (prevVal !== null && nextRef !== null && nextRef !== prevVal
+        ? `${nextRef > prevVal ? '+' : '-'}₹${Math.abs(Math.round(nextRef - prevVal))}`
+        : null);
+
     stmts.push(
       db
         .prepare(
           `UPDATE market_rates SET
             shop_retail = ?,
             shop_wholesale = ?,
+            prev_ref = CASE WHEN ? IS NOT NULL AND ? != market_ref THEN market_ref ELSE prev_ref END,
             market_ref = COALESCE(?, market_ref),
             source = COALESCE(?, source),
             data_status = COALESCE(?, data_status),
@@ -68,9 +82,11 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
           r.shopRetail,
           r.shopWholesale,
           r.marketRef ?? null,
+          r.marketRef ?? null,
+          r.marketRef ?? null,
           r.source ?? null,
           r.dataStatus ?? null,
-          r.delta ?? null,
+          computedDelta,
           r.syncedAt ?? nowShort,
           auth.shopId,
           r.id
@@ -98,6 +114,94 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
   await db.batch(stmts);
   const bootstrap = await loadShopBootstrap(db, auth.shopId);
   return c.json({ ok: true, bootstrap }, 200);
+});
+
+export async function syncShopMarketRates(
+  db: D1Database,
+  shopId: string,
+  options: { district?: string; feedUrl?: string; actorName?: string; actorRole?: string } = {}
+) {
+  const [shopRow, ratesRes] = await Promise.all([
+    db.prepare('SELECT city, state FROM shops WHERE id = ?').bind(shopId).first<{ city: string; state: string }>(),
+    db.prepare('SELECT id, product, market_ref, source, data_status FROM market_rates WHERE shop_id = ?').bind(shopId).all<{
+      id: string;
+      product: string;
+      market_ref: number;
+      source: string;
+      data_status: string;
+    }>(),
+  ]);
+  if (!shopRow || ratesRes.results.length === 0) return { updatedCount: 0 };
+
+  let feedMap: Map<string, number> | null = null;
+  if (options.feedUrl) {
+    try {
+      const resp = await fetch(options.feedUrl, { headers: { Accept: 'application/json' } });
+      if (resp.ok) {
+        const json = (await resp.json()) as { rates?: Array<{ product: string; marketRef: number }> };
+        if (Array.isArray(json?.rates)) {
+          feedMap = new Map(
+            json.rates
+              .filter((x) => x?.product && Number.isFinite(Number(x.marketRef)))
+              .map((x) => [x.product.trim().toLowerCase(), Number(x.marketRef)])
+          );
+        }
+      }
+    } catch {
+      // Fall back to existing reference baseline if external feed is unreachable
+    }
+  }
+
+  const nowShort = formatNowIST();
+  const targetSource = (options.district || shopRow.city || shopRow.state || 'Local Market').trim();
+  const stmts: D1PreparedStatement[] = [];
+
+  for (const row of ratesRes.results) {
+    const oldRef = Number(row.market_ref || 0);
+    const nextRef = feedMap?.get(row.product.trim().toLowerCase()) ?? oldRef;
+    const diff = Math.round(nextRef - oldRef);
+    const delta = diff === 0 ? '0' : `${diff > 0 ? '+' : '-'}₹${Math.abs(diff)}`;
+    const nextStatus = feedMap ? 'Live Feed' : row.data_status || 'API Ready';
+
+    stmts.push(
+      db
+        .prepare(
+          `UPDATE market_rates
+           SET prev_ref = ?, market_ref = ?, delta = ?, source = ?, data_status = ?, synced_at = ?
+           WHERE shop_id = ? AND id = ?`
+        )
+        .bind(oldRef, nextRef, delta, targetSource, nextStatus, nowShort, shopId, row.id)
+    );
+  }
+
+  stmts.push(
+    db.prepare('UPDATE shops SET chicken_api_dismissed = 0 WHERE id = ?').bind(shopId),
+    db
+      .prepare('INSERT INTO activity_logs (shop_id, id, actor, action, time) VALUES (?, ?, ?, ?, ?)')
+      .bind(
+        shopId,
+        uid('log'),
+        options.actorName ? `${options.actorName} (${options.actorRole || 'Staff'})` : 'Daily Market Sync (Cron)',
+        `synced ${ratesRes.results.length} market reference rates for ${targetSource}`,
+        nowShort
+      )
+  );
+
+  await db.batch(stmts);
+  return { updatedCount: ratesRes.results.length, source: targetSource, syncedAt: nowShort };
+}
+
+partiesRoutes.post('/market-rates/sync', async (c) => {
+  const auth = c.get('auth');
+  const body = await c.req.json<{ district?: string }>().catch(() => ({} as { district?: string }));
+  const result = await syncShopMarketRates(c.env.DB, auth.shopId, {
+    district: body.district,
+    feedUrl: c.env.MARKET_RATE_FEED_URL,
+    actorName: auth.name,
+    actorRole: auth.role,
+  });
+  const bootstrap = await loadShopBootstrap(c.env.DB, auth.shopId);
+  return c.json({ ok: true, ...result, bootstrap }, 200);
 });
 
 const addCustomerRoute = createRoute({

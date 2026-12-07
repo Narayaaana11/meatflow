@@ -6,6 +6,7 @@ export interface Env {
   DEMO_OTP_CODE?: string;
   ALLOWED_ORIGINS?: string;
   UPI_WEBHOOK_SECRET?: string;
+  MARKET_RATE_FEED_URL?: string;
 }
 
 export interface AuthContext {

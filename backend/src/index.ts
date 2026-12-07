@@ -10,7 +10,7 @@ import { cutterRoutes } from './routes/cutter';
 import { inventoryRoutes } from './routes/inventory';
 import { onboardingRoutes } from './routes/onboarding';
 import { ordersRoutes } from './routes/orders';
-import { partiesRoutes } from './routes/parties';
+import { partiesRoutes, syncShopMarketRates } from './routes/parties';
 import { paymentRoutes } from './routes/payments';
 import { posRoutes } from './routes/pos';
 
@@ -90,4 +90,16 @@ export function createApp() {
 
 const app = createApp();
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: AppBindings['Bindings']) {
+    try {
+      const shops = await env.DB.prepare('SELECT id FROM shops').all<{ id: string }>();
+      for (const s of shops.results) {
+        await syncShopMarketRates(env.DB, s.id, { feedUrl: env.MARKET_RATE_FEED_URL }).catch(() => {});
+      }
+    } catch (err) {
+      console.error('[MeatFlow Cron Error]', err);
+    }
+  },
+};

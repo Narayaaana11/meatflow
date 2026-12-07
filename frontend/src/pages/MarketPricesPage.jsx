@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
+import { MessageCircle, RefreshCw } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
 import { formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function MarketPricesPage() {
-  const { shop, marketRates, updateMarketRates, hasPermission, showToast } = useMeatFlow();
+  const { shop, marketRates, updateMarketRates, syncMarketRates, hasPermission, showToast } = useMeatFlow();
   const canEditPrices = hasPermission('prices');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [district, setDistrict] = useState(shop.city || 'NTR District · Vijayawada');
+  const [district, setDistrict] = useState(shop.city || 'Bhimavaram');
+  const [syncing, setSyncing] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [retailMarkup, setRetailMarkup] = useState('0');
+  const [wholesaleMarkup, setWholesaleMarkup] = useState('-15');
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState({ retail: 0, wholesale: 0 });
   const [manualOpen, setManualOpen] = useState(false);
@@ -54,6 +59,49 @@ export default function MarketPricesPage() {
     setEditingId(null);
   };
 
+  const visibleRows = marketRates.filter(
+    (row) =>
+      isCategoryEnabled(shop.categories, row.category) &&
+      (categoryFilter === 'All' || row.category === categoryFilter)
+  );
+
+  const handleSyncNow = async (targetDistrict = district) => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      await syncMarketRates(targetDistrict);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleBulkApply = async () => {
+    if (visibleRows.length === 0) return;
+    const rAdd = Number(retailMarkup) || 0;
+    const wAdd = Number(wholesaleMarkup) || 0;
+    const updated = visibleRows.map((row) => ({
+      ...row,
+      shopRetail: Math.max(1, Math.round(Number(row.marketRef || 0) + rAdd)),
+      shopWholesale: Math.max(1, Math.round(Number(row.marketRef || 0) + wAdd)),
+    }));
+    await updateMarketRates(updated);
+    setBulkOpen(false);
+  };
+
+  const handleShareWhatsApp = () => {
+    const lines = [
+      `*${shop.name || 'MeatFlow'} — Today's Rates (${formatTodayIST()})*`,
+      `Location: ${district}`,
+      '',
+      ...visibleRows.map(
+        (r) => `• ${r.product}: Retail ₹${r.shopRetail}/kg | Wholesale ₹${r.shopWholesale}/kg`
+      ),
+    ];
+    const url = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    showToast('Opened WhatsApp daily rate card');
+  };
+
   const handleManualEntry = async () => {
     const target = marketRates.find((r) => r.product === manualForm.product);
     if (!target) {
@@ -91,43 +139,112 @@ export default function MarketPricesPage() {
               External market reference prices never overwrite your shop&apos;s selling price without your explicit approval
             </p>
           </div>
-          <div className="flex flex-wrap gap-sm">
+          <div className="flex flex-wrap items-center gap-sm">
             <CustomSelect
               size="sm"
-              className="min-w-[160px]"
+              className="min-w-[150px]"
               value={shop.state || 'Andhra Pradesh'}
               onChange={() => {}}
               options={[shop.state || 'Andhra Pradesh']}
             />
             <CustomSelect
               size="sm"
-              className="min-w-[190px]"
+              className="min-w-[175px]"
               value={district}
-              onChange={(val) => setDistrict(val)}
+              onChange={(val) => {
+                setDistrict(val);
+                if (canEditPrices) handleSyncNow(val);
+              }}
               options={[
                 ...(shop.city ? [shop.city] : []),
+                'Bhimavaram',
                 'NTR District · Vijayawada',
                 'Guntur',
                 'Krishna',
+                'Rajahmundry',
+                'Visakhapatnam',
               ].filter((v, i, a) => a.indexOf(v) === i)}
             />
+            {canEditPrices && (
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={() => handleSyncNow(district)}
+                className="inline-flex items-center gap-xs px-md py-xs rounded-sm border border-primary text-primary text-label-md font-label hover:bg-primary-soft disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <span>{syncing ? 'Syncing...' : "Sync Today's Rates"}</span>
+              </button>
+            )}
           </div>
         </div>
 
         <div className="p-md rounded-sm bg-warning-soft border border-warning/30 text-on-warning-soft text-body-sm flex flex-wrap items-center justify-between gap-sm">
           <span>
             Reference rates stay independent from your POS retail &amp; wholesale rates until you edit or approve them.
+            {marketRates[0]?.syncedAt ? ` Last synced: ${marketRates[0].syncedAt}` : ''}
           </span>
-          {canEditPrices && (
+          <div className="flex flex-wrap items-center gap-xs">
             <button
               type="button"
-              onClick={() => setManualOpen(true)}
-              className="px-md py-xs rounded-xs bg-surface border border-border text-on-surface text-label-sm font-label hover:bg-surface-muted"
+              onClick={handleShareWhatsApp}
+              className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-surface border border-border text-on-surface text-label-sm font-label hover:bg-surface-muted"
             >
-              Manual Entry
+              <MessageCircle className="w-3.5 h-3.5 text-success" />
+              <span>Share Rate Card</span>
             </button>
-          )}
+            {canEditPrices && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setBulkOpen((v) => !v)}
+                  className="px-md py-xs rounded-xs bg-surface border border-primary text-primary text-label-sm font-label hover:bg-primary-soft"
+                >
+                  {bulkOpen ? 'Close Bulk Markup' : 'Bulk Apply Ref'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="px-md py-xs rounded-xs bg-surface border border-border text-on-surface text-label-sm font-label hover:bg-surface-muted"
+                >
+                  Manual Entry
+                </button>
+              </>
+            )}
+          </div>
         </div>
+
+        {bulkOpen && canEditPrices && (
+          <div className="bg-surface border border-primary/40 rounded p-md flex flex-col sm:flex-row sm:items-end justify-between gap-md">
+            <div className="grid grid-cols-2 sm:flex sm:items-end gap-md">
+              <label className="flex flex-col gap-xs text-body-sm">
+                <span className="text-label-sm text-on-surface-muted">Retail = Ref + (₹/kg)</span>
+                <input
+                  type="number"
+                  value={retailMarkup}
+                  onChange={(e) => setRetailMarkup(e.target.value)}
+                  className="w-28 px-sm py-xs rounded-xs border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs text-body-sm">
+                <span className="text-label-sm text-on-surface-muted">Wholesale = Ref + (₹/kg)</span>
+                <input
+                  type="number"
+                  value={wholesaleMarkup}
+                  onChange={(e) => setWholesaleMarkup(e.target.value)}
+                  className="w-28 px-sm py-xs rounded-xs border border-border tabular-nums"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={handleBulkApply}
+              className="px-lg py-sm rounded-sm bg-primary text-on-primary text-label-md font-label hover:bg-primary-dark"
+            >
+              Apply &amp; Save to POS ({visibleRows.length} {categoryFilter === 'All' ? 'items' : categoryFilter})
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-xs p-xs rounded-sm bg-surface-muted border border-border self-start">
           {enabledCats.map((cat) => (
@@ -274,7 +391,20 @@ export default function MarketPricesPage() {
                         <span>{row.product}</span>
                       </div>
                     </td>
-                    <td className="px-md py-md text-right text-on-surface-muted">₹{row.marketRef}/kg</td>
+                    <td className="px-md py-md text-right text-on-surface-muted">
+                      <span>₹{row.marketRef}/kg</span>
+                      {row.delta && row.delta !== '0' && (
+                        <span
+                          className={`ml-xs px-xs py-0.5 rounded-full text-label-sm ${
+                            String(row.delta).startsWith('+')
+                              ? 'bg-warning-soft text-on-warning-soft'
+                              : 'bg-success-soft text-on-success-soft'
+                          }`}
+                        >
+                          {row.delta}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-md py-md">{row.source}</td>
                     <td className="px-md py-md">
                       <span

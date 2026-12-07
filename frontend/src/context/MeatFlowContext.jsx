@@ -435,6 +435,19 @@ export function MeatFlowProvider({ children }) {
     showToast('Shop selling prices updated across POS & Catalog');
   };
 
+  const syncMarketRates = async (district) => {
+    const res = await runMutation(
+      () =>
+        apiRequest('/api/v1/market-rates/sync', {
+          method: 'POST',
+          body: district ? { district } : {},
+        }),
+      'Failed to sync market rates'
+    );
+    showToast(`Synced market reference rates (${res?.source || district || 'Local'})`);
+    return res;
+  };
+
   const completeOnboarding = async ({
     shopData,
     password,
@@ -1140,6 +1153,7 @@ export function MeatFlowProvider({ children }) {
         inviteStaffMember,
         updateStaffMember,
         updateMarketRates,
+        syncMarketRates,
       }}
     >
       {children}
