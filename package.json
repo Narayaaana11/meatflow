@@ -15,5 +15,8 @@
     "hono": "^4.7.0",
     "mongodb": "^7.1.0",
     "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

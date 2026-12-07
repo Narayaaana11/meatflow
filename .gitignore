@@ -7,7 +7,11 @@ dist/
 .wrangler/
 .vite/
 .vercel/
+api/index.mjs
 *.sqlite
 *.sqlite-*
 *.log
 .DS_Store
+
+.vercel
+.env*
