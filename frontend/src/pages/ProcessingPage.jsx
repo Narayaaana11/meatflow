@@ -90,10 +90,10 @@ export default function ProcessingPage() {
         animalIds: activeAnimals.map((a) => a.id),
         inputKg: +inputWeight.toFixed(2),
         cutsOutput: [
-          { matchKey: `${catPrefix} curry cut`, kg: curryCut },
-          { matchKey: `${catPrefix} boneless`, kg: boneless },
-          { matchKey: isMutton ? `${catPrefix} ribs` : `${catPrefix} legs`, kg: legsWings },
-          ...(liver > 0 ? [{ matchKey: `${catPrefix} liver`, kg: liver }] : []),
+          { matchKey: `${catPrefix} curry cut`, kg: Number(curryCut) || 0 },
+          { matchKey: `${catPrefix} boneless`, kg: Number(boneless) || 0 },
+          { matchKey: isMutton ? `${catPrefix} ribs` : `${catPrefix} legs`, kg: Number(legsWings) || 0 },
+          ...(Number(liver) > 0 ? [{ matchKey: `${catPrefix} liver`, kg: Number(liver) || 0 }] : []),
         ],
         yieldPct,
       });
