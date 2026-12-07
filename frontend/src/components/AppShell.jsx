@@ -24,7 +24,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Truck,
   Users,
   Warehouse,
@@ -158,7 +157,6 @@ export default function AppShell({ title, headerRight, children }) {
             ? [
                 { label: 'Smart POS Billing', to: '/pos' },
                 { label: 'Pending QR Payments', to: '/pending-qr-payments' },
-                { label: 'Mobile Quick POS (390px)', to: '/mobile-pos' },
               ]
             : []),
           { label: 'Live Livestock (CHK / GOT / SHP)', to: '/livestock' },
@@ -257,18 +255,6 @@ export default function AppShell({ title, headerRight, children }) {
                 </div>
               )}
             </label>
-          )}
-          {hasPermission('pos') && (
-            <Link
-              to="/mobile-pos"
-              className="flex items-center justify-between px-sm py-xs rounded-sm border border-border text-label-md font-label text-on-surface-muted hover:bg-surface-muted hover:text-on-surface transition-colors"
-            >
-              <span className="flex items-center gap-xs">
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Mobile Quick POS</span>
-              </span>
-              <span className="text-label-sm">390px</span>
-            </Link>
           )}
           <div className="px-sm py-sm rounded-sm bg-surface-muted flex items-center justify-between gap-sm">
             <div className="flex flex-col">

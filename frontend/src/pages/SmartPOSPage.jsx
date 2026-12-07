@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
+import MobileQuickPOSPage from './MobileQuickPOSPage';
 import { formatINR, formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 import {
   generateQrDataUrl,
@@ -55,6 +56,26 @@ function computeNextInvoiceId(transactions = []) {
 }
 
 export default function SmartPOSPage() {
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsMobileViewport(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  if (isMobileViewport) {
+    return <MobileQuickPOSPage />;
+  }
+
+  return <DesktopSmartPOSPage />;
+}
+
+function DesktopSmartPOSPage() {
   const {
     shop,
     catalog,
