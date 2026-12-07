@@ -175,7 +175,7 @@ export default function AppShell({ title, headerRight, children }) {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="h-[100dvh] overflow-hidden flex bg-background">
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-on-background/40 z-30 lg:hidden"
@@ -183,9 +183,9 @@ export default function AppShell({ title, headerRight, children }) {
         />
       )}
 
-      {/* Left Sidebar (250px fixed on desktop) */}
+      {/* Left Sidebar (250px independent scrollable column on desktop) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 w-[250px] shrink-0 h-screen overflow-y-auto bg-surface border-r border-border flex flex-col justify-between transform transition-transform duration-surface-enter ease-surface-enter ${
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-[250px] shrink-0 h-full overflow-y-auto bg-surface border-r border-border flex flex-col justify-between transform transition-transform duration-surface-enter ease-surface-enter ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -292,9 +292,9 @@ export default function AppShell({ title, headerRight, children }) {
       </aside>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Navigation Bar (60px sticky) */}
-        <header className="sticky top-0 z-20 h-[60px] bg-surface border-b border-border px-md sm:px-lg lg:px-xl flex items-center justify-between gap-sm sm:gap-md">
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        {/* Top Navigation Bar (60px locked at top) */}
+        <header className="shrink-0 z-20 h-[60px] bg-surface border-b border-border px-md sm:px-lg lg:px-xl flex items-center justify-between gap-sm sm:gap-md">
           <div className="flex items-center gap-sm sm:gap-md min-w-0">
             <button
               type="button"
@@ -511,7 +511,9 @@ export default function AppShell({ title, headerRight, children }) {
           </div>
         </header>
 
-        {children}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+          {children}
+        </div>
       </div>
 
       {/* Toast Notification */}

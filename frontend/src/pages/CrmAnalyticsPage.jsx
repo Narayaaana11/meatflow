@@ -120,7 +120,7 @@ export default function CrmAnalyticsPage() {
   const maxChartVal = Math.max(...chartSeries.values, 1);
 
   return (
-    <div className="min-h-screen flex bg-background text-on-background font-body">
+    <div className="h-[100dvh] overflow-hidden flex bg-background text-on-background font-body">
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-on-background/40 z-30 lg:hidden"
@@ -130,7 +130,7 @@ export default function CrmAnalyticsPage() {
 
       {/* SaaS Growth & CRM Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 w-[250px] shrink-0 min-h-screen bg-surface border-r border-border flex flex-col justify-between transform transition-transform duration-surface-enter ${
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-[250px] shrink-0 h-full overflow-y-auto bg-surface border-r border-border flex flex-col justify-between transform transition-transform duration-surface-enter ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -249,8 +249,8 @@ export default function CrmAnalyticsPage() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-[60px] bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-md">
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        <header className="shrink-0 z-20 h-[60px] bg-surface border-b border-border px-md sm:px-lg lg:px-xl flex items-center justify-between gap-md">
           <div className="flex items-center gap-md min-w-0">
             <button
               type="button"
@@ -271,11 +271,12 @@ export default function CrmAnalyticsPage() {
 
           <div className="flex items-center gap-sm lg:gap-md shrink-0">
             <Link
-              to="/"
+              to="/dashboard"
               className="inline-flex items-center gap-xs px-md py-xs rounded-sm border border-border bg-surface text-on-surface hover:bg-surface-muted text-label-md font-label"
             >
               <ExternalLink className="w-3.5 h-3.5 text-primary" />
-              <span>View Landing Page</span>
+              <span className="hidden sm:inline">Open Shop ERP</span>
+              <span className="sm:hidden">ERP</span>
             </Link>
             <div className="flex items-center gap-sm pl-xs pr-sm py-xs rounded-sm border border-border">
               <div className="w-7 h-7 rounded-full bg-primary-soft text-on-primary-soft flex items-center justify-center shrink-0">
@@ -289,7 +290,8 @@ export default function CrmAnalyticsPage() {
           </div>
         </header>
 
-        <main id="overview" className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl overflow-x-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+        <main id="overview" className="flex-1 min-w-0 p-md sm:p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
           {/* Header */}
           <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
             <div>
@@ -589,6 +591,7 @@ export default function CrmAnalyticsPage() {
             </article>
           </section>
         </main>
+        </div>
       </div>
 
       {/* Add Lead Modal */}

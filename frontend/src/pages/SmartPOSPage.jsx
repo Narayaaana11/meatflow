@@ -829,7 +829,7 @@ export default function SmartPOSPage() {
         </section>
 
         {/* RIGHT SECTION (3 Cols): Customer, Tier, Totals & Payment */}
-        <section id="pos-checkout-section" className="lg:col-span-3 bg-surface border border-border rounded p-lg flex flex-col gap-md">
+        <section id="pos-checkout-section" className="lg:col-span-3 lg:sticky lg:top-lg bg-surface border border-border rounded p-lg flex flex-col gap-md">
           <div className="flex flex-col gap-sm pb-md border-b border-border">
             <div className="flex items-center justify-between">
               <span className="text-label-md text-on-surface">Customer</span>
