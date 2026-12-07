@@ -613,9 +613,26 @@ function DesktopSmartPOSPage() {
               </div>
 
               <div className="flex flex-col gap-xs">
-                <span className="text-label-md text-on-surface-muted">
-                  Select individual animals ({availableLiveAnimals.length} available) or edit weights below
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-xs">
+                  <span className="text-label-md text-on-surface-muted">
+                    Select animals ({availableLiveAnimals.length} available)
+                  </span>
+                  {availableLiveAnimals.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const n = Math.min(availableLiveAnimals.length, Math.max(1, Number(lsUnits) || 1));
+                        const picked = availableLiveAnimals.slice(0, n);
+                        setCheckedAnimals(picked.map((a) => a.id));
+                        setLsUnits(picked.length);
+                        setLsWeight(+picked.reduce((acc, a) => acc + Number(a.weight || 0), 0).toFixed(2));
+                      }}
+                      className="px-sm py-0.5 rounded-xs border border-primary text-primary text-label-sm font-label hover:bg-primary-soft"
+                    >
+                      Quick-select {Math.min(availableLiveAnimals.length, Math.max(1, Number(lsUnits) || 1))} unit(s)
+                    </button>
+                  )}
+                </div>
                 {availableLiveAnimals.length === 0 ? (
                   <p className="text-body-sm text-on-warning-soft bg-warning-soft/40 border border-border rounded-xs p-sm">
                     No live {selectedLivestockType.category.toLowerCase()} units in stock — billing will warn and proceed without unit deduction.
