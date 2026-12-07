@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 import { printThermalReceipt } from '../lib/printReceipt';
 
@@ -151,19 +152,17 @@ export default function TransactionsPage() {
             ))}
           </div>
           {(shop.branches || []).length > 1 && (
-            <select
-              aria-label="Filter transactions by branch"
+            <CustomSelect
+              ariaLabel="Filter transactions by branch"
+              size="sm"
+              className="min-w-[150px]"
               value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="px-sm py-xs rounded-sm border border-border bg-surface text-body-sm"
-            >
-              <option value="All">All Branches</option>
-              {(shop.branches || []).map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setBranchFilter(val)}
+              options={[
+                { value: 'All', label: 'All Branches' },
+                ...(shop.branches || []).map((b) => ({ value: b, label: b })),
+              ]}
+            />
           )}
         </div>
 

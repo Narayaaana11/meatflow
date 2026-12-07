@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 import {
   generateQrDataUrl,
@@ -841,24 +842,29 @@ export default function SmartPOSPage() {
                 + New customer
               </button>
             </div>
-            <select
+            <CustomSelect
               value={selectedCustomer}
-              onChange={(e) => {
-                setSelectedCustomer(e.target.value);
-                if (e.target.value.includes('Wholesale')) setPriceTier('wholesale');
+              searchable
+              searchPlaceholder="Search name or mobile..."
+              emptyText="No matching customer"
+              ariaLabel="Select customer"
+              onChange={(val) => {
+                setSelectedCustomer(val);
+                if (val.includes('Wholesale')) setPriceTier('wholesale');
               }}
-              className="w-full px-md py-sm rounded-sm border border-border bg-background text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-            >
-              <option value="Walk-in Customer">Walk-in Customer</option>
-              {customers.map((c) => (
-                <option
-                  key={c.id}
-                  value={c.category === 'Wholesale' ? `${c.name} (Wholesale)` : `${c.name} (${c.mobile})`}
-                >
-                  {c.name} ({c.category === 'Wholesale' ? 'Wholesale' : c.mobile})
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'Walk-in Customer', label: 'Walk-in Customer', searchText: 'walk-in customer' },
+                ...customers.map((c) => {
+                  const val = c.category === 'Wholesale' ? `${c.name} (Wholesale)` : `${c.name} (${c.mobile})`;
+                  const lbl = `${c.name} (${c.category === 'Wholesale' ? 'Wholesale' : c.mobile})`;
+                  return {
+                    value: val,
+                    label: lbl,
+                    searchText: `${c.name} ${c.mobile || ''} ${c.category || ''}`,
+                  };
+                }),
+              ]}
+            />
 
             <div className="grid grid-cols-3 gap-xs p-xs rounded-sm bg-surface-muted border border-border">
               <button

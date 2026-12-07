@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function LivestockPage() {
@@ -415,16 +416,11 @@ export default function LivestockPage() {
             <h2 className="font-headline text-headline-md text-on-surface">Add Livestock Unit</h2>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Category</span>
-              <select
+              <CustomSelect
                 value={newAnimal.category}
-                onChange={(e) => setNewAnimal({ ...newAnimal, category: e.target.value })}
-                className="px-md py-sm rounded-sm border border-border"
-              >
-                <option value="Chicken">Chicken</option>
-                <option value="Goat">Goat</option>
-                <option value="Sheep">Sheep</option>
-                <option value="Duck">Duck</option>
-              </select>
+                onChange={(val) => setNewAnimal({ ...newAnimal, category: val })}
+                options={['Chicken', 'Goat', 'Sheep', 'Duck']}
+              />
             </label>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Breed / Type</span>
@@ -459,17 +455,13 @@ export default function LivestockPage() {
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Supplier</span>
               {suppliers.length > 0 ? (
-                <select
+                <CustomSelect
+                  searchable
+                  searchPlaceholder="Search supplier..."
                   value={newAnimal.supplier}
-                  onChange={(e) => setNewAnimal({ ...newAnimal, supplier: e.target.value })}
-                  className="px-md py-sm rounded-sm border border-border"
-                >
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.name}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setNewAnimal({ ...newAnimal, supplier: val })}
+                  options={suppliers.map((s) => ({ value: s.name, label: s.name }))}
+                />
               ) : (
                 <input
                   type="text"

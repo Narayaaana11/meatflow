@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function PurchaseOrdersPage() {
@@ -173,17 +174,13 @@ export default function PurchaseOrdersPage() {
               <label className="flex flex-col gap-xs sm:col-span-2">
                 <span className="text-label-md text-on-surface">Supplier</span>
                 {suppliers.length > 0 ? (
-                  <select
+                  <CustomSelect
+                    searchable
+                    searchPlaceholder="Search supplier..."
                     value={newPo.supplier}
-                    onChange={(e) => setNewPo({ ...newPo, supplier: e.target.value })}
-                    className="px-md py-sm rounded-sm border border-border bg-surface"
-                  >
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.name}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setNewPo({ ...newPo, supplier: val })}
+                    options={suppliers.map((s) => ({ value: s.name, label: s.name }))}
+                  />
                 ) : (
                   <input
                     type="text"
@@ -196,17 +193,13 @@ export default function PurchaseOrdersPage() {
               </label>
               <label className="flex flex-col gap-xs sm:col-span-2">
                 <span className="text-label-md text-on-surface">Livestock / Meat Product</span>
-                <select
+                <CustomSelect
+                  searchable
+                  searchPlaceholder="Search product..."
                   value={newPo.product}
-                  onChange={(e) => setNewPo({ ...newPo, product: e.target.value })}
-                  className="px-md py-sm rounded-sm border border-border bg-surface"
-                >
-                  {poProductOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setNewPo({ ...newPo, product: val })}
+                  options={poProductOptions}
+                />
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md text-on-surface">Expected Units</span>
@@ -247,15 +240,11 @@ export default function PurchaseOrdersPage() {
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md text-on-surface">Payment Terms</span>
-                <select
+                <CustomSelect
                   value={newPo.terms}
-                  onChange={(e) => setNewPo({ ...newPo, terms: e.target.value })}
-                  className="px-md py-sm rounded-sm border border-border bg-surface"
-                >
-                  <option>Pay on Delivery</option>
-                  <option>7 Days Credit</option>
-                  <option>Advance Paid</option>
-                </select>
+                  onChange={(val) => setNewPo({ ...newPo, terms: val })}
+                  options={['Pay on Delivery', '7 Days Credit', 'Advance Paid']}
+                />
               </label>
               <div className="flex flex-col justify-end p-sm rounded-sm bg-primary-soft border border-primary/20">
                 <span className="text-label-sm text-on-primary-soft">Estimated Total</span>

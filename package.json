@@ -9,6 +9,8 @@
     "dev:cf": "cd frontend && npm run build && cd ../backend && npx wrangler dev --port 8787",
     "build": "cd frontend && npm run build",
     "build:cf": "cd frontend && npm run build",
+    "deploy:api": "cd backend && npx wrangler deploy --config wrangler.api.jsonc",
+    "deploy:pages": "cd frontend && npm run build && cd .. && npx wrangler pages deploy frontend/dist --project-name meatflow-ap --branch main",
     "deploy:cf": "cd frontend && npm run build && cd ../backend && npx wrangler deploy --env production",
     "db:migrate:cf": "cd backend && npx wrangler d1 migrations apply meatflow-db --remote --env production",
     "test": "cd backend && npm run typecheck && npm test"

@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import CustomSelect from '../components/CustomSelect';
 import { marketingApi } from '../api/client';
 import { formatINR } from '../context/MeatFlowContext';
 
@@ -533,20 +534,14 @@ export default function CrmAnalyticsPage() {
                         <td className="px-lg py-md text-on-surface-muted">{lead.source}</td>
                         <td className="px-lg py-md text-on-surface">{lead.plan_interest}</td>
                         <td className="px-lg py-md">
-                          <select
-                            aria-label={`Status for ${lead.shop_name}`}
+                          <CustomSelect
+                            ariaLabel={`Status for ${lead.shop_name}`}
+                            size="sm"
+                            className="min-w-[120px]"
                             value={lead.status}
-                            onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                            className={`px-sm py-xs rounded-full text-label-sm font-label border-0 cursor-pointer ${
-                              STATUS_BADGE[lead.status] || 'bg-surface-muted text-on-surface'
-                            }`}
-                          >
-                            {LEAD_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(val) => handleStatusChange(lead.id, val)}
+                            options={LEAD_STATUSES}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -640,15 +635,11 @@ export default function CrmAnalyticsPage() {
                 onChange={(e) => setNewLead((f) => ({ ...f, city: e.target.value }))}
                 className="px-md py-sm rounded-sm border border-border text-body-md"
               />
-              <select
+              <CustomSelect
                 value={newLead.planInterest}
-                onChange={(e) => setNewLead((f) => ({ ...f, planInterest: e.target.value }))}
-                className="px-md py-sm rounded-sm border border-border text-body-md"
-              >
-                <option value="Starter Shop">Starter Shop</option>
-                <option value="Growth ERP">Growth ERP</option>
-                <option value="Enterprise">Enterprise</option>
-              </select>
+                onChange={(val) => setNewLead((f) => ({ ...f, planInterest: val }))}
+                options={['Starter Shop', 'Growth ERP', 'Enterprise']}
+              />
               <div className="flex justify-end gap-sm pt-sm">
                 <button
                   type="button"

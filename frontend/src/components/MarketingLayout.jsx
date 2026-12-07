@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { CheckCircle2, Menu, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
+import CustomSelect from './CustomSelect';
 import { marketingApi } from '../api/client';
 import { useMeatFlow } from '../context/MeatFlowContext';
 
@@ -161,15 +162,15 @@ export function DemoBookingModal({ open, onClose, defaultPlan = 'Growth ERP', so
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md font-label text-on-surface">Plan interest</span>
-                <select
+                <CustomSelect
                   value={form.planInterest}
-                  onChange={(e) => setForm((f) => ({ ...f, planInterest: e.target.value }))}
-                  className="px-md py-sm rounded-sm border border-border bg-background text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
-                >
-                  <option value="Starter Shop">Starter Shop (₹999/mo)</option>
-                  <option value="Growth ERP">Growth ERP (₹1,999/mo)</option>
-                  <option value="Enterprise">Enterprise (₹3,999/mo)</option>
-                </select>
+                  onChange={(val) => setForm((f) => ({ ...f, planInterest: val }))}
+                  options={[
+                    { value: 'Starter Shop', label: 'Starter Shop (₹999/mo)' },
+                    { value: 'Growth ERP', label: 'Growth ERP (₹1,999/mo)' },
+                    { value: 'Enterprise', label: 'Enterprise (₹3,999/mo)' },
+                  ]}
+                />
               </label>
             </div>
             <div className="flex items-center justify-end gap-sm pt-sm border-t border-border mt-xs">

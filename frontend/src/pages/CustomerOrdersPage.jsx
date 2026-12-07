@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CustomerOrdersPage() {
@@ -214,17 +215,17 @@ export default function CustomerOrdersPage() {
               <label className="flex flex-col gap-xs sm:col-span-2">
                 <span className="text-label-md text-on-surface">Customer</span>
                 {customers.length > 0 ? (
-                  <select
+                  <CustomSelect
+                    searchable
+                    searchPlaceholder="Search customer name or mobile..."
                     value={newOrder.customer}
-                    onChange={(e) => setNewOrder({ ...newOrder, customer: e.target.value })}
-                    className="px-md py-sm rounded-sm border border-border bg-surface"
-                  >
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setNewOrder({ ...newOrder, customer: val })}
+                    options={customers.map((c) => ({
+                      value: c.name,
+                      label: c.name,
+                      searchText: `${c.name} ${c.mobile || ''}`,
+                    }))}
+                  />
                 ) : (
                   <input
                     type="text"
@@ -246,15 +247,15 @@ export default function CustomerOrdersPage() {
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md text-on-surface">Order Type</span>
-                <select
+                <CustomSelect
                   value={newOrder.type}
-                  onChange={(e) => setNewOrder({ ...newOrder, type: e.target.value })}
-                  className="px-md py-sm rounded-sm border border-border bg-surface"
-                >
-                  <option value="Advance & Bulk">Advance Bulk Order</option>
-                  <option value="Pickup">Scheduled Pickup</option>
-                  <option value="Delivery">Delivery</option>
-                </select>
+                  onChange={(val) => setNewOrder({ ...newOrder, type: val })}
+                  options={[
+                    { value: 'Advance & Bulk', label: 'Advance Bulk Order' },
+                    { value: 'Pickup', label: 'Scheduled Pickup' },
+                    { value: 'Delivery', label: 'Delivery' },
+                  ]}
+                />
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md text-on-surface">Pickup / Delivery Time</span>

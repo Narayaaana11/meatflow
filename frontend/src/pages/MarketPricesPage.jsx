@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function MarketPricesPage() {
@@ -85,19 +86,25 @@ export default function MarketPricesPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-sm">
-            <select className="px-sm py-xs rounded-sm border border-border bg-surface text-body-sm">
-              <option>{shop.state || 'Andhra Pradesh'}</option>
-            </select>
-            <select
+            <CustomSelect
+              size="sm"
+              className="min-w-[160px]"
+              value={shop.state || 'Andhra Pradesh'}
+              onChange={() => {}}
+              options={[shop.state || 'Andhra Pradesh']}
+            />
+            <CustomSelect
+              size="sm"
+              className="min-w-[190px]"
               value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              className="px-sm py-xs rounded-sm border border-border bg-surface text-body-sm"
-            >
-              {shop.city && <option>{shop.city}</option>}
-              <option>NTR District · Vijayawada</option>
-              <option>Guntur</option>
-              <option>Krishna</option>
-            </select>
+              onChange={(val) => setDistrict(val)}
+              options={[
+                ...(shop.city ? [shop.city] : []),
+                'NTR District · Vijayawada',
+                'Guntur',
+                'Krishna',
+              ].filter((v, i, a) => a.indexOf(v) === i)}
+            />
           </div>
         </div>
 
@@ -333,17 +340,13 @@ export default function MarketPricesPage() {
             <h2 className="font-headline text-headline-md text-on-surface">Log Manual Market Reference</h2>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Product</span>
-              <select
+              <CustomSelect
+                searchable
+                searchPlaceholder="Search product..."
                 value={manualForm.product}
-                onChange={(e) => setManualForm({ ...manualForm, product: e.target.value })}
-                className="px-md py-sm rounded-sm border border-border"
-              >
-                {marketRates.map((r) => (
-                  <option key={r.id} value={r.product}>
-                    {r.product}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setManualForm({ ...manualForm, product: val })}
+                options={marketRates.map((r) => ({ value: r.product, label: r.product }))}
+              />
             </label>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Reference Rate (₹/kg)</span>

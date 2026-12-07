@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meatflow-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meatflow-ap-db",
+      "database_id": "b9af6a48-9deb-4f23-b423-d120da2fe9dd",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "DEMO_OTP_CODE": "4829",
+    "ALLOWED_ORIGINS": "*"
+  }
+}

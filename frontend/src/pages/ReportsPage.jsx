@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function ReportsPage() {
@@ -118,17 +119,19 @@ export default function ReportsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-sm items-center">
-            <select
-              aria-label="Report date range"
+            <CustomSelect
+              ariaLabel="Report date range"
+              size="sm"
+              className="min-w-[140px]"
               value={range}
-              onChange={(e) => setRange(e.target.value)}
-              className="px-sm py-xs rounded-sm border border-border bg-surface text-label-md font-label"
-            >
-              <option value="all">All Time</option>
-              <option value="today">Today</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="month">This Month</option>
-            </select>
+              onChange={(val) => setRange(val)}
+              options={[
+                { value: 'all', label: 'All Time' },
+                { value: 'today', label: 'Today' },
+                { value: '7d', label: 'Last 7 Days' },
+                { value: 'month', label: 'This Month' },
+              ]}
+            />
             <div className="flex gap-xs p-xs rounded-sm bg-surface-muted border border-border">
               {['Sales', 'Financial', 'Inventory', 'Processing'].map((t) => (
                 <button

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import CustomSelect from '../components/CustomSelect';
 import { isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 const STEP_LABELS = ['1. Business', '2. Type', '3. Products', '4. Prices', '5. Operations', '6. Finish'];
@@ -497,19 +498,21 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-xs">
-                <select
-                  aria-label="Custom product category"
+                <CustomSelect
+                  ariaLabel="Custom product category"
+                  size="sm"
+                  className="min-w-[125px]"
                   value={customProductCategory}
-                  onChange={(e) => setCustomProductCategory(e.target.value)}
-                  className="px-sm py-xs rounded-sm border border-border bg-surface text-body-sm"
-                >
-                  <option value="chicken">Chicken</option>
-                  <option value="mutton">Mutton</option>
-                  <option value="seafood">Seafood</option>
-                  <option value="pork">Pork</option>
-                  <option value="beef">Beef</option>
-                  <option value="other">Other</option>
-                </select>
+                  onChange={(val) => setCustomProductCategory(val)}
+                  options={[
+                    { value: 'chicken', label: 'Chicken' },
+                    { value: 'mutton', label: 'Mutton' },
+                    { value: 'seafood', label: 'Seafood' },
+                    { value: 'pork', label: 'Pork' },
+                    { value: 'beef', label: 'Beef' },
+                    { value: 'other', label: 'Other' },
+                  ]}
+                />
                 <input
                   type="text"
                   value={customProductName}

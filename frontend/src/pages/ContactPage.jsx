@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
 import MarketingLayout from '../components/MarketingLayout';
+import CustomSelect from '../components/CustomSelect';
 import { marketingApi } from '../api/client';
 
 export default function ContactPage() {
@@ -187,15 +188,15 @@ export default function ContactPage() {
                   </label>
                   <label className="flex flex-col gap-xs">
                     <span className="text-label-md font-label text-on-surface">Plan interest</span>
-                    <select
+                    <CustomSelect
                       value={form.planInterest}
-                      onChange={(e) => setForm((f) => ({ ...f, planInterest: e.target.value }))}
-                      className="px-md py-sm rounded-sm border border-border bg-background text-body-md"
-                    >
-                      <option value="Starter Shop">Starter Shop (₹999/mo)</option>
-                      <option value="Growth ERP">Growth ERP (₹1,999/mo)</option>
-                      <option value="Enterprise">Enterprise (₹3,999/mo)</option>
-                    </select>
+                      onChange={(val) => setForm((f) => ({ ...f, planInterest: val }))}
+                      options={[
+                        { value: 'Starter Shop', label: 'Starter Shop (₹999/mo)' },
+                        { value: 'Growth ERP', label: 'Growth ERP (₹1,999/mo)' },
+                        { value: 'Enterprise', label: 'Enterprise (₹3,999/mo)' },
+                      ]}
+                    />
                   </label>
                 </div>
                 <label className="flex flex-col gap-xs">

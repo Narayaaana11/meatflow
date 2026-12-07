@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { formatINR, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CustomersPage() {
@@ -139,14 +140,11 @@ export default function CustomersPage() {
               onChange={(e) => setForm({ ...form, mobile: e.target.value })}
               className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
             />
-            <select
+            <CustomSelect
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="px-md py-sm rounded-sm border border-border text-body-sm"
-            >
-              <option value="Retail">Retail</option>
-              <option value="Wholesale">Wholesale</option>
-            </select>
+              onChange={(val) => setForm({ ...form, category: val })}
+              options={['Retail', 'Wholesale']}
+            />
             <div className="flex justify-end gap-sm pt-sm">
               <button
                 type="button"
@@ -194,15 +192,15 @@ export default function CustomersPage() {
             </label>
             <label className="flex flex-col gap-xs text-body-sm">
               <span className="text-label-md text-on-surface">Method</span>
-              <select
+              <CustomSelect
                 value={collectMethod}
-                onChange={(e) => setCollectMethod(e.target.value)}
-                className="px-md py-sm rounded-sm border border-border"
-              >
-                <option value="UPI">UPI</option>
-                <option value="Cash">Cash</option>
-                <option value="Bank">Bank Transfer</option>
-              </select>
+                onChange={(val) => setCollectMethod(val)}
+                options={[
+                  { value: 'UPI', label: 'UPI' },
+                  { value: 'Cash', label: 'Cash' },
+                  { value: 'Bank', label: 'Bank Transfer' },
+                ]}
+              />
             </label>
             <div className="flex justify-end gap-sm pt-sm">
               <button

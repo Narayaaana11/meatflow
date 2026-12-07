@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
 import BrandLogo from '../components/BrandLogo';
+import CustomSelect from '../components/CustomSelect';
 import { useMeatFlow } from '../context/MeatFlowContext';
 
 export default function SettingsPage() {
@@ -205,29 +206,29 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
                 <label className="flex flex-col gap-xs">
                   <span className="text-label-md text-on-surface">Dynamic UPI Provider</span>
-                  <select
+                  <CustomSelect
                     value={form.upiProvider}
-                    onChange={(e) => setForm({ ...form, upiProvider: e.target.value })}
-                    className="px-md py-sm rounded-sm border border-border text-body-sm"
-                  >
-                    <option value="DIRECT_VPA">Direct Merchant VPA (QR Only / Manual)</option>
-                    <option value="BANK_DYNAMIC_WEBHOOK">Bank Current Account / SMS Webhook (0% MDR)</option>
-                    <option value="PHONEPE_DYNAMIC">PhonePe Business Dynamic QR API</option>
-                    <option value="PAYTM_DYNAMIC">Paytm Business Dynamic QR API</option>
-                    <option value="RAZORPAY_QR">Razorpay UPI QR API</option>
-                  </select>
+                    onChange={(val) => setForm({ ...form, upiProvider: val })}
+                    options={[
+                      { value: 'DIRECT_VPA', label: 'Direct Merchant VPA (QR Only / Manual)' },
+                      { value: 'BANK_DYNAMIC_WEBHOOK', label: 'Bank Current Account / SMS Webhook (0% MDR)' },
+                      { value: 'PHONEPE_DYNAMIC', label: 'PhonePe Business Dynamic QR API' },
+                      { value: 'PAYTM_DYNAMIC', label: 'Paytm Business Dynamic QR API' },
+                      { value: 'RAZORPAY_QR', label: 'Razorpay UPI QR API' },
+                    ]}
+                  />
                 </label>
 
                 <label className="flex flex-col gap-xs">
                   <span className="text-label-md text-on-surface">Environment Mode</span>
-                  <select
+                  <CustomSelect
                     value={form.upiEnv}
-                    onChange={(e) => setForm({ ...form, upiEnv: e.target.value })}
-                    className="px-md py-sm rounded-sm border border-border text-body-sm"
-                  >
-                    <option value="SANDBOX">Sandbox (Local / Safe Simulation)</option>
-                    <option value="PRODUCTION">Production (Live Bank / PSP API)</option>
-                  </select>
+                    onChange={(val) => setForm({ ...form, upiEnv: val })}
+                    options={[
+                      { value: 'SANDBOX', label: 'Sandbox (Local / Safe Simulation)' },
+                      { value: 'PRODUCTION', label: 'Production (Live Bank / PSP API)' },
+                    ]}
+                  />
                 </label>
               </div>
 
@@ -407,14 +408,11 @@ export default function SettingsPage() {
             <h2 className="font-headline text-headline-md text-on-surface">Language &amp; Regional</h2>
             <label className="flex flex-col gap-xs">
               <span className="text-label-md text-on-surface">Interface Language</span>
-              <select
+              <CustomSelect
                 value={form.language}
-                onChange={(e) => setForm({ ...form, language: e.target.value })}
-                className="px-md py-sm rounded-sm border border-border text-body-sm"
-              >
-                <option>English (India)</option>
-                <option>Telugu (తెలుగు — Coming Soon)</option>
-              </select>
+                onChange={(val) => setForm({ ...form, language: val })}
+                options={['English (India)', 'Telugu (తెలుగు — Coming Soon)']}
+              />
             </label>
             <label className="flex flex-col gap-xs">
               <span className="text-label-md text-on-surface">Currency &amp; Weight Units</span>
@@ -427,14 +425,11 @@ export default function SettingsPage() {
             </label>
             <label className="flex flex-col gap-xs">
               <span className="text-label-md text-on-surface">Thermal Receipt Width</span>
-              <select
+              <CustomSelect
                 value={form.receiptWidth}
-                onChange={(e) => setForm({ ...form, receiptWidth: e.target.value })}
-                className="px-md py-sm rounded-sm border border-border text-body-sm"
-              >
-                <option>80mm Thermal Printer</option>
-                <option>58mm Compact Thermal</option>
-              </select>
+                onChange={(val) => setForm({ ...form, receiptWidth: val })}
+                options={['80mm Thermal Printer', '58mm Compact Thermal']}
+              />
             </label>
           </section>
 

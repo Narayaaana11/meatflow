@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { useMeatFlow } from '../context/MeatFlowContext';
 
 const ROLES = ['Owner', 'Admin', 'Cashier', 'Inventory Mgr', 'Processor'];
@@ -84,18 +85,14 @@ export default function StaffPermissionsPage() {
                 <span className="text-body-sm text-on-surface-muted tabular-nums">{member.mobile}</span>
                 {member.role !== 'Owner' && (
                   <div className="flex items-center justify-between gap-xs pt-xs border-t border-border">
-                    <select
-                      aria-label={`Role for ${member.name}`}
+                    <CustomSelect
+                      ariaLabel={`Role for ${member.name}`}
+                      size="sm"
+                      className="min-w-[130px]"
                       value={member.role}
-                      onChange={(e) => updateStaffMember(member.id, { role: e.target.value })}
-                      className="px-xs py-xs rounded-xs border border-border bg-surface text-label-sm"
-                    >
-                      {ROLES.filter((r) => r !== 'Owner').map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => updateStaffMember(member.id, { role: val })}
+                      options={ROLES.filter((r) => r !== 'Owner')}
+                    />
                     <button
                       type="button"
                       onClick={() => updateStaffMember(member.id, { isActive: !member.isActive })}
@@ -150,17 +147,11 @@ export default function StaffPermissionsPage() {
               onChange={(e) => setInvitePassword(e.target.value)}
               className="px-md py-sm rounded-sm border border-border text-body-sm"
             />
-            <select
+            <CustomSelect
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value)}
-              className="px-md py-sm rounded-sm border border-border text-body-sm"
-            >
-              {ROLES.filter((r) => r !== 'Owner').map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setInviteRole(val)}
+              options={ROLES.filter((r) => r !== 'Owner')}
+            />
             <div className="flex justify-end gap-sm pt-sm">
               <button
                 type="button"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CustomSelect from '../components/CustomSelect';
 import { isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CutInventoryPage() {
@@ -256,18 +257,18 @@ export default function CutInventoryPage() {
               onChange={(e) => setSkuForm({ ...skuForm, name: e.target.value })}
               className="px-md py-sm rounded-sm border border-border text-body-sm"
             />
-            <select
+            <CustomSelect
               value={skuForm.categoryKey}
-              onChange={(e) => setSkuForm({ ...skuForm, categoryKey: e.target.value })}
-              className="px-md py-sm rounded-sm border border-border text-body-sm"
-            >
-              <option value="chicken">Chicken</option>
-              <option value="mutton">Mutton</option>
-              <option value="seafood">Seafood</option>
-              <option value="pork">Pork</option>
-              <option value="beef">Beef</option>
-              <option value="other">Other</option>
-            </select>
+              onChange={(val) => setSkuForm({ ...skuForm, categoryKey: val })}
+              options={[
+                { value: 'chicken', label: 'Chicken' },
+                { value: 'mutton', label: 'Mutton' },
+                { value: 'seafood', label: 'Seafood' },
+                { value: 'pork', label: 'Pork' },
+                { value: 'beef', label: 'Beef' },
+                { value: 'other', label: 'Other' },
+              ]}
+            />
             <div className="grid grid-cols-2 gap-sm text-body-sm">
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md">Retail ₹/kg</span>
@@ -298,14 +299,14 @@ export default function CutInventoryPage() {
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md">Unit</span>
-                <select
+                <CustomSelect
                   value={skuForm.unit}
-                  onChange={(e) => setSkuForm({ ...skuForm, unit: e.target.value })}
-                  className="px-md py-sm rounded-sm border border-border"
-                >
-                  <option value="">Weight (kg)</option>
-                  <option value="tray">Tray</option>
-                </select>
+                  onChange={(val) => setSkuForm({ ...skuForm, unit: val })}
+                  options={[
+                    { value: '', label: 'Weight (kg)' },
+                    { value: 'tray', label: 'Tray' },
+                  ]}
+                />
               </label>
               <label className="flex flex-col gap-xs">
                 <span className="text-label-md">Opening Stock</span>
@@ -363,17 +364,13 @@ export default function CutInventoryPage() {
             <h2 className="font-headline text-headline-md text-on-surface">Record Stock Adjustment</h2>
             <label className="flex flex-col gap-xs">
               <span className="text-label-md text-on-surface">Product</span>
-              <select
+              <CustomSelect
+                searchable
+                searchPlaceholder="Search product..."
                 value={adjProduct}
-                onChange={(e) => setAdjProduct(e.target.value)}
-                className="px-md py-sm rounded-sm border border-border text-body-sm"
-              >
-                {cutInventory.map((c) => (
-                  <option key={c.id} value={c.product}>
-                    {c.product}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setAdjProduct(val)}
+                options={cutInventory.map((c) => ({ value: c.product, label: c.product }))}
+              />
             </label>
             <label className="flex flex-col gap-xs">
               <span className="text-label-md text-on-surface">Adjustment (kg)</span>

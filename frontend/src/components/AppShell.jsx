@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 import BrandLogo from './BrandLogo';
+import CustomSelect from './CustomSelect';
 
 export { BrandLogo };
 
@@ -243,18 +244,13 @@ export default function AppShell({ title, headerRight, children }) {
             <label className="flex flex-col gap-xs">
               <span className="font-label text-label-sm text-on-surface-muted uppercase">Active Branch</span>
               {isAdmin ? (
-                <select
-                  aria-label="Active Branch"
+                <CustomSelect
+                  ariaLabel="Active Branch"
+                  size="sm"
                   value={shop.branch || ''}
-                  onChange={(e) => switchBranch(e.target.value)}
-                  className="w-full px-sm py-xs rounded-sm border border-border bg-background text-label-md font-label text-on-surface"
-                >
-                  {(shop.branches || [shop.branch]).filter(Boolean).map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => switchBranch(val)}
+                  options={(shop.branches || [shop.branch]).filter(Boolean)}
+                />
               ) : (
                 <div className="w-full px-sm py-xs rounded-sm border border-border bg-surface-muted text-label-md font-label text-on-surface">
                   {shop.branch || 'Main Counter'}
