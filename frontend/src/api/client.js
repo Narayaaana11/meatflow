@@ -1,5 +1,9 @@
 const TOKEN_STORAGE_KEY = 'meatflow_auth_tokens_v1';
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const DEFAULT_PROD_API =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+    ? 'https://meatflow-api.narayaaana11.workers.dev'
+    : '';
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || DEFAULT_PROD_API).replace(/\/$/, '');
 
 let refreshPromise = null;
 let onAuthFailureCallback = null;
