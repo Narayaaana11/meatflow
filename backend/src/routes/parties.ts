@@ -182,7 +182,8 @@ export async function syncShopMarketRates(
     const key = row.product.trim().toLowerCase();
     const oldRef = Number(row.market_ref || 0);
     const liveHit = liveFetch.consensusMap.get(key);
-    if (liveHit && isPriceWithinGuardrails(liveHit.price, oldRef, row.product, row.category)) {
+    const jumpLimit = liveHit && liveHit.sourcesCount >= 2 ? 0.65 : 0.35;
+    if (liveHit && isPriceWithinGuardrails(liveHit.price, oldRef, row.product, row.category, jumpLimit)) {
       resolvedRefByName.set(key, {
         price: liveHit.price,
         confidence: liveHit.sourcesCount >= 2 ? 'Live Consensus' : 'Single Source',

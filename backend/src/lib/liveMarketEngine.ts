@@ -18,11 +18,16 @@ export const DEFAULT_YIELD_RULES: Record<string, YieldRule> = {
   'chicken wings & liver': { baseProduct: 'Live Broiler Chicken', yieldRatio: 0.85, cutOffset: 10, min: 100, max: 320 },
   'country chicken (natu kodi)': { baseProduct: '', yieldRatio: 1.0, cutOffset: 0, min: 300, max: 950 },
   'quail (bataer dressed)': { baseProduct: '', yieldRatio: 1.0, cutOffset: 0, min: 250, max: 800 },
-  'live goat': { baseProduct: '', yieldRatio: 1.0, cutOffset: 0, min: 320, max: 750 },
-  'mutton curry cut': { baseProduct: 'Live Goat', yieldRatio: 0.56, cutOffset: 0, min: 550, max: 1400 },
-  'mutton boneless': { baseProduct: 'Mutton Curry Cut', yieldRatio: 0.72, cutOffset: 0, min: 700, max: 1800 },
-  'mutton keema': { baseProduct: 'Mutton Curry Cut', yieldRatio: 0.92, cutOffset: 10, min: 600, max: 1500 },
+  'live goat': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.65, cutOffset: 0, min: 320, max: 750 },
+  'live goat (osmanabadi)': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.65, cutOffset: 0, min: 320, max: 750 },
+  'live sheep (nellore)': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.72, cutOffset: 0, min: 320, max: 750 },
+  'whole mutton carcass': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.08, cutOffset: 0, min: 500, max: 1200 },
+  'mutton curry cut': { baseProduct: '', yieldRatio: 1.0, cutOffset: 0, min: 550, max: 1400 },
+  'mutton boneless': { baseProduct: 'Mutton Curry Cut', yieldRatio: 0.78, cutOffset: 0, min: 700, max: 1800 },
+  'mutton keema': { baseProduct: 'Mutton Curry Cut', yieldRatio: 0.9, cutOffset: 10, min: 600, max: 1500 },
+  'mutton keema (minced)': { baseProduct: 'Mutton Curry Cut', yieldRatio: 0.9, cutOffset: 10, min: 600, max: 1500 },
   'mutton liver': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.85, cutOffset: 0, min: 250, max: 700 },
+  'mutton bones / nalli & liver': { baseProduct: 'Mutton Curry Cut', yieldRatio: 1.55, cutOffset: 0, min: 250, max: 750 },
   'mutton head': { baseProduct: 'Mutton Curry Cut', yieldRatio: 3.1, cutOffset: 0, min: 150, max: 450 },
 };
 
@@ -50,7 +55,12 @@ export function getDefaultYieldRule(product: string): YieldRule | null {
   if (key.includes('dressed')) return DEFAULT_YIELD_RULES['whole dressed chicken'];
   if (key.includes('breast')) return DEFAULT_YIELD_RULES['chicken breast'];
   if (key.includes('legs') || key.includes('drumstick')) return DEFAULT_YIELD_RULES['chicken legs & drumsticks'];
-  if (key.includes('keema')) return DEFAULT_YIELD_RULES['mutton keema'];
+  if (key.includes('wings') && key.includes('liver')) return DEFAULT_YIELD_RULES['chicken wings & liver'];
+  if (key.includes('nalli') || (key.includes('mutton') && key.includes('liver'))) return DEFAULT_YIELD_RULES['mutton bones / nalli & liver'];
+  if (key.includes('keema')) return DEFAULT_YIELD_RULES['mutton keema (minced)'];
+  if (key.includes('whole mutton carcass')) return DEFAULT_YIELD_RULES['whole mutton carcass'];
+  if (key.includes('live goat')) return DEFAULT_YIELD_RULES['live goat (osmanabadi)'];
+  if (key.includes('live sheep')) return DEFAULT_YIELD_RULES['live sheep (nellore)'];
   return null;
 }
 
@@ -87,15 +97,24 @@ export function deriveYieldPrice(baseRate: number, yieldRatio: number, cutOffset
 const HTML_PRODUCT_PATTERNS: Array<{ product: string; patterns: RegExp[] }> = [
   {
     product: 'Live Broiler Chicken',
-    patterns: [/live\s*(?:broiler|chicken|bird)\s*(?:\(before clean\))?/i, /broiler\s*live/i, /raw\s*chicken/i],
+    patterns: [
+      /live\s*(?:broiler|chicken|bird)\s*(?:[\[(]before clean[\])])?/i,
+      /broiler\s*live/i,
+      /raw\s*chicken/i,
+    ],
   },
   {
     product: 'Whole Dressed Chicken',
-    patterns: [/whole\s*dressed\s*chicken/i, /chicken\s*\(after\s*clean[^)]*\)/i, /dressed\s*chicken/i],
+    patterns: [
+      /whole\s*dressed\s*chicken/i,
+      /chicken\s*[\[(]after\s*clean[^\]\)]*[\])]/i,
+      /cleaned\s*chicken/i,
+      /dressed\s*chicken/i,
+    ],
   },
   {
     product: 'Skinless Chicken',
-    patterns: [/skinless\s*chicken/i],
+    patterns: [/skinless\s*chicken/i, /skin\s*cleaned\s*chicken/i],
   },
   {
     product: 'Chicken Curry Cut',
@@ -111,7 +130,7 @@ const HTML_PRODUCT_PATTERNS: Array<{ product: string; patterns: RegExp[] }> = [
   },
   {
     product: 'Mutton Curry Cut',
-    patterns: [/mutton\s*(?:curry\s*cut|goat|meat)/i, /goat\s*meat/i],
+    patterns: [/^mutton\s*(?:1\s*kg|curry\s*cut|goat|meat)/i, /goat\s*meat/i],
   },
   {
     product: 'Mutton Boneless',
@@ -144,8 +163,8 @@ export function parseHtmlMarketRates(html: string): Map<string, number> {
   const rowMatches = html.match(/<tr[\s\S]*?<\/tr>/gi) || [];
   const candidates = rowMatches.length > 0 ? rowMatches : html.split(/\r?\n/);
 
-  for (const rawBlock of candidates) {
-    const clean = rawBlock
+  for (let i = 0; i < candidates.length; i += 1) {
+    const clean = candidates[i]
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
@@ -153,6 +172,21 @@ export function parseHtmlMarketRates(html: string): Map<string, number> {
       .replace(/\s+/g, ' ')
       .trim();
     if (!clean || clean.length > 220) continue;
+
+    // Handle multi-column ChickenRateToday table: "Date Chicken Skinless Boneless" -> "December 8, 2026 150 190 220"
+    if (/date\s+chicken\s+skinless\s+boneless/i.test(clean) && i + 1 < candidates.length) {
+      const nextClean = candidates[i + 1]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const cols = nextClean.match(/(\d{2,4})\s+(\d{2,4})\s+(\d{2,4})\s*$/);
+      if (cols) {
+        if (!found.has('live broiler chicken')) found.set('live broiler chicken', Number(cols[1]));
+        if (!found.has('skinless chicken')) found.set('skinless chicken', Number(cols[2]));
+        if (!found.has('chicken boneless')) found.set('chicken boneless', Number(cols[3]));
+      }
+      continue;
+    }
 
     for (const entry of HTML_PRODUCT_PATTERNS) {
       if (found.has(entry.product.toLowerCase())) continue;
@@ -175,26 +209,33 @@ export interface LiveFetchResult {
 }
 
 function buildDistrictUrls(district: string): Array<{ label: string; url: string; kind: 'json' | 'html' }> {
-  const slug = (district || 'bhimavaram')
-    .trim()
-    .toLowerCase()
+  const raw = (district || 'bhimavaram').trim().toLowerCase();
+  const slug = raw
+    .replace(/ntr district\s*·\s*/i, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/^-|-$/g, '') || 'bhimavaram';
+
+  const crtCity = slug === 'bhimavaram' ? 'vijayawada' : slug;
 
   return [
     {
-      label: 'DaataCenter',
-      url: `https://daatacenter.com/${slug || 'bhimavaram'}-chicken-rate-today/`,
+      label: 'DaataCenter District',
+      url: `https://daatacenter.com/chicken-rate/chicken-rate-today-in-${slug}/`,
+      kind: 'html',
+    },
+    {
+      label: 'DaataCenter AP',
+      url: 'https://daatacenter.com/chicken-rate/chicken-rate-today-in-andhra-pradesh/',
+      kind: 'html',
+    },
+    {
+      label: 'DaataCenter Mutton AP',
+      url: 'https://daatacenter.com/mutton-price/mutton-price-in-andhra-pradesh/',
       kind: 'html',
     },
     {
       label: 'ChickenRateToday',
-      url: `https://chickenratetoday.in/${slug === 'bhimavaram' ? 'andhra-pradesh' : slug}/`,
-      kind: 'html',
-    },
-    {
-      label: 'TodayPriceRates',
-      url: `https://www.todaypricerates.com/chicken-rate-today-in-${slug || 'andhra-pradesh'}`,
+      url: `https://chickenratetoday.in/today-chicken-rate-${crtCity}/`,
       kind: 'html',
     },
   ];
