@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, RefreshCw } from 'lucide-react';
+import { Calculator, CheckCircle2, MessageCircle, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
 import { formatTodayIST, isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function MarketPricesPage() {
-  const { shop, marketRates, updateMarketRates, syncMarketRates, hasPermission, showToast } = useMeatFlow();
+  const {
+    shop,
+    marketRates,
+    updateMarketRates,
+    syncMarketRates,
+    applyPaperRates,
+    saveYieldConfig,
+    approvePosRates,
+    hasPermission,
+    showToast,
+  } = useMeatFlow();
   const canEditPrices = hasPermission('prices');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [district, setDistrict] = useState(shop.city || 'Bhimavaram');
   const [syncing, setSyncing] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [retailMarkup, setRetailMarkup] = useState('0');
-  const [wholesaleMarkup, setWholesaleMarkup] = useState('-15');
+  const [paperOpen, setPaperOpen] = useState(false);
+  const [yieldOpen, setYieldOpen] = useState(false);
+  const [retailMarkup, setRetailMarkup] = useState(String(shop.pricingConfig?.retailMarkup ?? 0));
+  const [wholesaleMarkup, setWholesaleMarkup] = useState(String(shop.pricingConfig?.wholesaleMarkup ?? -15));
+  const [autoApplyPos, setAutoApplyPos] = useState(Boolean(shop.pricingConfig?.autoApplyPos));
+  const [paperForm, setPaperForm] = useState({ liveBroiler: '', natuKodi: '', muttonBase: '' });
+  const [yieldEdits, setYieldEdits] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState({ retail: 0, wholesale: 0 });
   const [manualOpen, setManualOpen] = useState(false);
@@ -23,10 +38,27 @@ export default function MarketPricesPage() {
   });
 
   useEffect(() => {
-    if (shop.city) {
-      setDistrict(shop.city);
-    }
+    if (shop.city) setDistrict(shop.city);
   }, [shop.city]);
+
+  useEffect(() => {
+    if (shop.pricingConfig) {
+      setRetailMarkup(String(shop.pricingConfig.retailMarkup ?? 0));
+      setWholesaleMarkup(String(shop.pricingConfig.wholesaleMarkup ?? -15));
+      setAutoApplyPos(Boolean(shop.pricingConfig.autoApplyPos));
+    }
+  }, [shop.pricingConfig]);
+
+  useEffect(() => {
+    const broiler = marketRates.find((r) => r.product.toLowerCase().includes('live broiler'));
+    const natu = marketRates.find((r) => r.product.toLowerCase().includes('natu kodi'));
+    const mutton = marketRates.find((r) => r.product.toLowerCase() === 'mutton curry cut');
+    setPaperForm((prev) => ({
+      liveBroiler: prev.liveBroiler || (broiler ? String(broiler.marketRef) : '155'),
+      natuKodi: prev.natuKodi || (natu ? String(natu.marketRef) : '480'),
+      muttonBase: prev.muttonBase || (mutton ? String(mutton.marketRef) : '800'),
+    }));
+  }, [marketRates]);
 
   useEffect(() => {
     if (marketRates.length > 0 && !marketRates.some((r) => r.product === manualForm.product)) {
@@ -73,6 +105,48 @@ export default function MarketPricesPage() {
     } finally {
       setSyncing(false);
     }
+  };
+
+  const pendingRows = marketRates.filter((r) => r.pendingPosReview);
+
+  const handlePaperSubmit = async () => {
+    await applyPaperRates({
+      liveBroiler: paperForm.liveBroiler ? Number(paperForm.liveBroiler) : undefined,
+      natuKodi: paperForm.natuKodi ? Number(paperForm.natuKodi) : undefined,
+      muttonBase: paperForm.muttonBase ? Number(paperForm.muttonBase) : undefined,
+      district,
+    });
+    setPaperOpen(false);
+  };
+
+  const openYieldModal = () => {
+    setYieldEdits(
+      marketRates.map((r) => ({
+        id: r.id,
+        product: r.product,
+        baseProduct: r.baseProduct || '',
+        yieldRatio: r.yieldRatio ?? 1,
+        cutOffset: r.cutOffset ?? 0,
+      }))
+    );
+    setYieldOpen(true);
+  };
+
+  const handleSaveYieldModal = async () => {
+    await saveYieldConfig({
+      pricingConfig: {
+        autoApplyPos,
+        retailMarkup: Number(retailMarkup || 0),
+        wholesaleMarkup: Number(wholesaleMarkup ?? -15),
+      },
+      rules: yieldEdits.map((e) => ({
+        id: e.id,
+        baseProduct: e.baseProduct,
+        yieldRatio: Number(e.yieldRatio || 1),
+        cutOffset: Number(e.cutOffset || 0),
+      })),
+    });
+    setYieldOpen(false);
   };
 
   const handleBulkApply = async () => {
@@ -197,10 +271,26 @@ export default function MarketPricesPage() {
               <>
                 <button
                   type="button"
+                  onClick={() => setPaperOpen((v) => !v)}
+                  className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-primary text-on-primary text-label-sm font-label hover:bg-primary-dark"
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>{paperOpen ? 'Close Paper Rate' : 'Morning Paper Rate'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setBulkOpen((v) => !v)}
                   className="px-md py-xs rounded-xs bg-surface border border-primary text-primary text-label-sm font-label hover:bg-primary-soft"
                 >
                   {bulkOpen ? 'Close Bulk Markup' : 'Bulk Apply Ref'}
+                </button>
+                <button
+                  type="button"
+                  onClick={openYieldModal}
+                  className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-surface border border-border text-on-surface text-label-sm font-label hover:bg-surface-muted"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Yield Rules</span>
                 </button>
                 <button
                   type="button"
@@ -213,6 +303,65 @@ export default function MarketPricesPage() {
             )}
           </div>
         </div>
+
+        {pendingRows.length > 0 && canEditPrices && (
+          <div className="p-md rounded-sm bg-info-soft border border-info/30 text-on-info-soft flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+            <div className="flex items-center gap-sm text-body-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>
+                <strong>{pendingRows.length} reference rates</strong> updated since your last POS push. Review and push with Retail ({Number(retailMarkup) >= 0 ? `+₹${retailMarkup}` : `-₹${Math.abs(Number(retailMarkup))}`}) / Wholesale ({Number(wholesaleMarkup) >= 0 ? `+₹${wholesaleMarkup}` : `-₹${Math.abs(Number(wholesaleMarkup))}`}).
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => approvePosRates({ retailMarkup: Number(retailMarkup || 0), wholesaleMarkup: Number(wholesaleMarkup ?? -15) })}
+              className="px-md py-xs rounded-xs bg-primary text-on-primary text-label-sm font-label hover:bg-primary-dark shrink-0"
+            >
+              Approve &amp; Push {pendingRows.length} to POS
+            </button>
+          </div>
+        )}
+
+        {paperOpen && canEditPrices && (
+          <div className="bg-surface border border-primary/40 rounded p-md flex flex-col sm:flex-row sm:items-end justify-between gap-md">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
+              <label className="flex flex-col gap-xs text-body-sm">
+                <span className="text-label-sm text-on-surface-muted">Live Broiler Mandi (₹/kg)</span>
+                <input
+                  type="number"
+                  value={paperForm.liveBroiler}
+                  onChange={(e) => setPaperForm({ ...paperForm, liveBroiler: e.target.value })}
+                  className="w-full sm:w-36 px-sm py-xs rounded-xs border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs text-body-sm">
+                <span className="text-label-sm text-on-surface-muted">Natu Kodi / Country (₹/kg)</span>
+                <input
+                  type="number"
+                  value={paperForm.natuKodi}
+                  onChange={(e) => setPaperForm({ ...paperForm, natuKodi: e.target.value })}
+                  className="w-full sm:w-36 px-sm py-xs rounded-xs border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs text-body-sm">
+                <span className="text-label-sm text-on-surface-muted">Mutton Curry Base (₹/kg)</span>
+                <input
+                  type="number"
+                  value={paperForm.muttonBase}
+                  onChange={(e) => setPaperForm({ ...paperForm, muttonBase: e.target.value })}
+                  className="w-full sm:w-36 px-sm py-xs rounded-xs border border-border tabular-nums"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={handlePaperSubmit}
+              className="px-lg py-sm rounded-sm bg-primary text-on-primary text-label-md font-label hover:bg-primary-dark shrink-0"
+            >
+              Recalculate All Cuts
+            </button>
+          </div>
+        )}
 
         {bulkOpen && canEditPrices && (
           <div className="bg-surface border border-primary/40 rounded p-md flex flex-col sm:flex-row sm:items-end justify-between gap-md">
@@ -409,12 +558,14 @@ export default function MarketPricesPage() {
                     <td className="px-md py-md">
                       <span
                         className={`px-sm py-xs rounded-full text-label-sm ${
-                          row.dataStatus === 'Demo Ref'
+                          row.confidence === 'Live Consensus' || row.confidence === 'Paper Rate'
+                            ? 'bg-success-soft text-on-success-soft'
+                            : row.confidence === 'Yield Derived' || row.confidence === 'Single Source'
                             ? 'bg-info-soft text-on-info-soft'
                             : 'bg-surface-muted text-on-surface-muted'
                         }`}
                       >
-                        {row.dataStatus}
+                        {row.confidence && row.confidence !== 'Baseline' ? row.confidence : row.dataStatus}
                       </span>
                     </td>
                     <td className="px-md py-md text-right font-headline text-primary">
@@ -469,6 +620,99 @@ export default function MarketPricesPage() {
           </table>
         </div>
       </main>
+
+      {yieldOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-2xl max-h-[90vh] overflow-y-auto p-lg sm:p-xl flex flex-col gap-md">
+            <h2 className="font-headline text-headline-md text-on-surface">AP Butcher Yield &amp; 6 AM Auto-Sync Rules</h2>
+            <div className="p-md rounded-sm bg-surface-muted border border-border flex flex-wrap items-center justify-between gap-sm text-body-sm">
+              <label className="inline-flex items-center gap-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoApplyPos}
+                  onChange={(e) => setAutoApplyPos(e.target.checked)}
+                />
+                <span>Auto-apply saved Retail/Wholesale markup to POS at 6:00 AM IST</span>
+              </label>
+            </div>
+            <div className="overflow-x-auto border border-border rounded-sm">
+              <table className="w-full text-left text-body-sm border-collapse">
+                <thead className="bg-surface-muted border-b border-border">
+                  <tr>
+                    <th className="px-sm py-xs text-label-sm text-on-surface-muted">Product</th>
+                    <th className="px-sm py-xs text-label-sm text-on-surface-muted">Base Product</th>
+                    <th className="px-sm py-xs text-label-sm text-on-surface-muted text-right">Yield Ratio</th>
+                    <th className="px-sm py-xs text-label-sm text-on-surface-muted text-right">Cut Offset (₹)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {yieldEdits.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td className="px-sm py-xs font-medium">{item.product}</td>
+                      <td className="px-sm py-xs">
+                        <input
+                          type="text"
+                          value={item.baseProduct}
+                          placeholder="Independent"
+                          onChange={(e) => {
+                            const next = [...yieldEdits];
+                            next[idx] = { ...next[idx], baseProduct: e.target.value };
+                            setYieldEdits(next);
+                          }}
+                          className="w-full px-xs py-0.5 rounded-xs border border-border text-body-sm"
+                        />
+                      </td>
+                      <td className="px-sm py-xs text-right">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.1"
+                          max="5"
+                          value={item.yieldRatio}
+                          onChange={(e) => {
+                            const next = [...yieldEdits];
+                            next[idx] = { ...next[idx], yieldRatio: e.target.value };
+                            setYieldEdits(next);
+                          }}
+                          className="w-20 text-right px-xs py-0.5 rounded-xs border border-border tabular-nums"
+                        />
+                      </td>
+                      <td className="px-sm py-xs text-right">
+                        <input
+                          type="number"
+                          value={item.cutOffset}
+                          onChange={(e) => {
+                            const next = [...yieldEdits];
+                            next[idx] = { ...next[idx], cutOffset: e.target.value };
+                            setYieldEdits(next);
+                          }}
+                          className="w-20 text-right px-xs py-0.5 rounded-xs border border-border tabular-nums"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex justify-end gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => setYieldOpen(false)}
+                className="px-md py-sm rounded-sm border border-border text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveYieldModal}
+                className="px-md py-sm rounded-sm bg-primary text-on-primary text-label-md"
+              >
+                Save Yield &amp; Sync Rules
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {manualOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-md sm:p-lg">

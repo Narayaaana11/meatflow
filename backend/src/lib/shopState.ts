@@ -56,6 +56,20 @@ export interface ShopRow {
   upi_env?: string;
   upi_unique_paise?: number;
   platform_fee_per_order?: number;
+  pricing_config_json?: string;
+}
+
+function parsePricingConfig(raw?: string | null) {
+  try {
+    const parsed = JSON.parse(raw || '{}');
+    return {
+      autoApplyPos: Boolean(parsed.autoApplyPos),
+      retailMarkup: Number.isFinite(Number(parsed.retailMarkup)) ? Number(parsed.retailMarkup) : 0,
+      wholesaleMarkup: Number.isFinite(Number(parsed.wholesaleMarkup)) ? Number(parsed.wholesaleMarkup) : -15,
+    };
+  } catch {
+    return { autoApplyPos: false, retailMarkup: 0, wholesaleMarkup: -15 };
+  }
 }
 
 function maskVal(v?: string | null) {
@@ -100,6 +114,7 @@ export function mapShopRow(row: ShopRow) {
     upiEnv: row.upi_env || 'SANDBOX',
     upiUniquePaise: Boolean(row.upi_unique_paise),
     platformFeePerOrder: Number(row.platform_fee_per_order || 0),
+    pricingConfig: parsePricingConfig(row.pricing_config_json),
   };
 }
 
@@ -271,6 +286,12 @@ export async function loadShopBootstrap(db: D1Database, shopId: string) {
       syncedAt: r.synced_at,
       isChickenApi: Boolean(r.is_chicken_api),
       image: r.image,
+      baseProduct: String(r.base_product || ''),
+      yieldRatio: Number(r.yield_ratio || 1),
+      cutOffset: Number(r.cut_offset || 0),
+      sourceDate: String(r.source_date || ''),
+      confidence: String(r.confidence || 'Baseline'),
+      pendingPosReview: Boolean(r.pending_pos_review),
     })),
     customers: (customersRes.results as Array<Record<string, unknown>>).map((r) => ({
       id: r.id,

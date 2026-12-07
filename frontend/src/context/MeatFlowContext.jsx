@@ -444,7 +444,47 @@ export function MeatFlowProvider({ children }) {
         }),
       'Failed to sync market rates'
     );
-    showToast(`Synced market reference rates (${res?.source || district || 'Local'})`);
+    const liveInfo = res?.sourcesSucceeded ? `${res.sourcesSucceeded}/${res.sourcesQueried} live sources` : 'Baseline';
+    showToast(`Synced ${res?.source || district || 'Local'} (${liveInfo})`);
+    return res;
+  };
+
+  const applyPaperRates = async (payload) => {
+    const res = await runMutation(
+      () =>
+        apiRequest('/api/v1/market-rates/paper-rate', {
+          method: 'POST',
+          body: payload,
+        }),
+      'Failed to recalculate paper rates'
+    );
+    showToast(`Recalculated ${res?.recalculatedCount ?? 0} cuts from morning paper rate`);
+    return res;
+  };
+
+  const saveYieldConfig = async (payload) => {
+    const res = await runMutation(
+      () =>
+        apiRequest('/api/v1/market-rates/yield-config', {
+          method: 'PUT',
+          body: payload,
+        }),
+      'Failed to save yield & automation config'
+    );
+    showToast('Saved yield formulas & auto-sync settings');
+    return res;
+  };
+
+  const approvePosRates = async (payload) => {
+    const res = await runMutation(
+      () =>
+        apiRequest('/api/v1/market-rates/approve-pos', {
+          method: 'POST',
+          body: payload || {},
+        }),
+      'Failed to push rates to POS'
+    );
+    showToast(`Approved & pushed ${res?.approvedCount ?? 0} rates to POS & Catalog`);
     return res;
   };
 
@@ -1154,6 +1194,9 @@ export function MeatFlowProvider({ children }) {
         updateStaffMember,
         updateMarketRates,
         syncMarketRates,
+        applyPaperRates,
+        saveYieldConfig,
+        approvePosRates,
       }}
     >
       {children}

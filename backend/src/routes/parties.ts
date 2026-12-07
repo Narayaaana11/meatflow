@@ -1,6 +1,12 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import type { AppBindings } from '../types';
 import { formatDateIST, formatNowIST } from '../lib/datetime';
+import {
+  deriveYieldPrice,
+  fetchLiveApRates,
+  getDefaultYieldRule,
+  isPriceWithinGuardrails,
+} from '../lib/liveMarketEngine';
 import { buildSaveIdempotencyStatement, getIdempotentResponse } from '../lib/idempotency';
 import { nextSequentialCode, normalizeCustomerMatchName, uid } from '../lib/sequences';
 import { loadShopBootstrap } from '../lib/shopState';
@@ -75,7 +81,9 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
             source = COALESCE(?, source),
             data_status = COALESCE(?, data_status),
             delta = COALESCE(?, delta),
-            synced_at = COALESCE(?, synced_at)
+            synced_at = COALESCE(?, synced_at),
+            confidence = CASE WHEN ? IS NOT NULL THEN 'Paper Rate' ELSE confidence END,
+            pending_pos_review = 0
            WHERE shop_id = ? AND id = ?`
         )
         .bind(
@@ -88,6 +96,7 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
           r.dataStatus ?? null,
           computedDelta,
           r.syncedAt ?? nowShort,
+          r.marketRef ?? null,
           auth.shopId,
           r.id
         )
@@ -116,62 +125,158 @@ partiesRoutes.openapi(updateRatesRoute, async (c) => {
   return c.json({ ok: true, bootstrap }, 200);
 });
 
+function parseShopPricingConfig(raw?: string | null) {
+  try {
+    const p = JSON.parse(raw || '{}');
+    return {
+      autoApplyPos: Boolean(p.autoApplyPos),
+      retailMarkup: Number.isFinite(Number(p.retailMarkup)) ? Number(p.retailMarkup) : 0,
+      wholesaleMarkup: Number.isFinite(Number(p.wholesaleMarkup)) ? Number(p.wholesaleMarkup) : -15,
+    };
+  } catch {
+    return { autoApplyPos: false, retailMarkup: 0, wholesaleMarkup: -15 };
+  }
+}
+
 export async function syncShopMarketRates(
   db: D1Database,
   shopId: string,
-  options: { district?: string; feedUrl?: string; actorName?: string; actorRole?: string } = {}
+  options: { district?: string; feedUrl?: string; actorName?: string; actorRole?: string; fetchImpl?: typeof fetch } = {}
 ) {
   const [shopRow, ratesRes] = await Promise.all([
-    db.prepare('SELECT city, state FROM shops WHERE id = ?').bind(shopId).first<{ city: string; state: string }>(),
-    db.prepare('SELECT id, product, market_ref, source, data_status FROM market_rates WHERE shop_id = ?').bind(shopId).all<{
-      id: string;
-      product: string;
-      market_ref: number;
-      source: string;
-      data_status: string;
-    }>(),
+    db
+      .prepare('SELECT city, state, pricing_config_json FROM shops WHERE id = ?')
+      .bind(shopId)
+      .first<{ city: string; state: string; pricing_config_json?: string }>(),
+    db
+      .prepare(
+        `SELECT id, category, product, market_ref, shop_retail, shop_wholesale, source, data_status, base_product, yield_ratio, cut_offset
+         FROM market_rates WHERE shop_id = ?`
+      )
+      .bind(shopId)
+      .all<{
+        id: string;
+        category: string;
+        product: string;
+        market_ref: number;
+        shop_retail: number;
+        shop_wholesale: number;
+        source: string;
+        data_status: string;
+        base_product: string;
+        yield_ratio: number;
+        cut_offset: number;
+      }>(),
   ]);
-  if (!shopRow || ratesRes.results.length === 0) return { updatedCount: 0 };
+  if (!shopRow || ratesRes.results.length === 0) return { updatedCount: 0, sourcesSucceeded: 0, pendingReviewCount: 0 };
 
-  let feedMap: Map<string, number> | null = null;
-  if (options.feedUrl) {
-    try {
-      const resp = await fetch(options.feedUrl, { headers: { Accept: 'application/json' } });
-      if (resp.ok) {
-        const json = (await resp.json()) as { rates?: Array<{ product: string; marketRef: number }> };
-        if (Array.isArray(json?.rates)) {
-          feedMap = new Map(
-            json.rates
-              .filter((x) => x?.product && Number.isFinite(Number(x.marketRef)))
-              .map((x) => [x.product.trim().toLowerCase(), Number(x.marketRef)])
-          );
-        }
-      }
-    } catch {
-      // Fall back to existing reference baseline if external feed is unreachable
+  const targetSource = (options.district || shopRow.city || shopRow.state || 'Local Market').trim();
+  const pricingConfig = parseShopPricingConfig(shopRow.pricing_config_json);
+  const liveFetch = await fetchLiveApRates(targetSource, options.feedUrl, options.fetchImpl);
+
+  const nowShort = formatNowIST();
+  const resolvedRefByName = new Map<string, { price: number; confidence: string }>();
+
+  // Pass 1: Direct consensus matches within sanity guardrails
+  for (const row of ratesRes.results) {
+    const key = row.product.trim().toLowerCase();
+    const oldRef = Number(row.market_ref || 0);
+    const liveHit = liveFetch.consensusMap.get(key);
+    if (liveHit && isPriceWithinGuardrails(liveHit.price, oldRef, row.product, row.category)) {
+      resolvedRefByName.set(key, {
+        price: liveHit.price,
+        confidence: liveHit.sourcesCount >= 2 ? 'Live Consensus' : 'Single Source',
+      });
+    } else {
+      resolvedRefByName.set(key, { price: oldRef, confidence: 'Fallback' });
     }
   }
 
-  const nowShort = formatNowIST();
-  const targetSource = (options.district || shopRow.city || shopRow.state || 'Local Market').trim();
+  // Pass 2: Derive cuts from base products when not directly scraped (or when base updated)
   const stmts: D1PreparedStatement[] = [];
+  let pendingReviewCount = 0;
 
   for (const row of ratesRes.results) {
+    const key = row.product.trim().toLowerCase();
     const oldRef = Number(row.market_ref || 0);
-    const nextRef = feedMap?.get(row.product.trim().toLowerCase()) ?? oldRef;
+    const direct = resolvedRefByName.get(key)!;
+    const defaultRule = getDefaultYieldRule(row.product);
+    const effectiveBase = (row.base_product || defaultRule?.baseProduct || '').trim();
+    const effectiveYield = Number(row.yield_ratio) !== 1 ? Number(row.yield_ratio) : defaultRule?.yieldRatio ?? 1;
+    const effectiveOffset = Number(row.cut_offset) !== 0 ? Number(row.cut_offset) : defaultRule?.cutOffset ?? 0;
+
+    let nextRef = direct.price;
+    let confidence = direct.confidence;
+
+    if (confidence === 'Fallback' && effectiveBase) {
+      const baseEntry = resolvedRefByName.get(effectiveBase.toLowerCase());
+      if (baseEntry && baseEntry.confidence !== 'Fallback') {
+        const derived = deriveYieldPrice(baseEntry.price, effectiveYield, effectiveOffset);
+        if (isPriceWithinGuardrails(derived, oldRef, row.product, row.category)) {
+          nextRef = derived;
+          confidence = 'Yield Derived';
+          resolvedRefByName.set(key, { price: nextRef, confidence });
+        }
+      }
+    }
+
     const diff = Math.round(nextRef - oldRef);
     const delta = diff === 0 ? '0' : `${diff > 0 ? '+' : '-'}₹${Math.abs(diff)}`;
-    const nextStatus = feedMap ? 'Live Feed' : row.data_status || 'API Ready';
+    const nextStatus =
+      confidence === 'Live Consensus' || confidence === 'Single Source'
+        ? 'Live Web'
+        : confidence === 'Yield Derived'
+        ? 'Yield Model'
+        : row.data_status || 'Baseline';
+
+    const changed = diff !== 0;
+    const autoApplied = changed && pricingConfig.autoApplyPos;
+    const nextPending = changed && !autoApplied ? 1 : 0;
+    if (nextPending === 1) pendingReviewCount += 1;
+
+    const nextRetail = autoApplied
+      ? Math.max(1, Math.round(nextRef + pricingConfig.retailMarkup))
+      : Number(row.shop_retail);
+    const nextWholesale = autoApplied
+      ? Math.max(1, Math.round(nextRef + pricingConfig.wholesaleMarkup))
+      : Number(row.shop_wholesale);
 
     stmts.push(
       db
         .prepare(
           `UPDATE market_rates
-           SET prev_ref = ?, market_ref = ?, delta = ?, source = ?, data_status = ?, synced_at = ?
+           SET prev_ref = ?, market_ref = ?, delta = ?, source = ?, data_status = ?, confidence = ?, source_date = ?, synced_at = ?,
+               pending_pos_review = ?, shop_retail = ?, shop_wholesale = ?,
+               base_product = ?, yield_ratio = ?, cut_offset = ?
            WHERE shop_id = ? AND id = ?`
         )
-        .bind(oldRef, nextRef, delta, targetSource, nextStatus, nowShort, shopId, row.id)
+        .bind(
+          oldRef,
+          nextRef,
+          delta,
+          targetSource,
+          nextStatus,
+          confidence,
+          liveFetch.fetchedDate,
+          nowShort,
+          nextPending,
+          nextRetail,
+          nextWholesale,
+          effectiveBase,
+          effectiveYield,
+          effectiveOffset,
+          shopId,
+          row.id
+        )
     );
+
+    if (autoApplied) {
+      stmts.push(
+        db
+          .prepare('UPDATE catalog_items SET retail = ?, wholesale = ? WHERE shop_id = ? AND LOWER(name) = LOWER(?)')
+          .bind(nextRetail, nextWholesale, shopId, row.product)
+      );
+    }
   }
 
   stmts.push(
@@ -182,13 +287,20 @@ export async function syncShopMarketRates(
         shopId,
         uid('log'),
         options.actorName ? `${options.actorName} (${options.actorRole || 'Staff'})` : 'Daily Market Sync (Cron)',
-        `synced ${ratesRes.results.length} market reference rates for ${targetSource}`,
+        `synced ${ratesRes.results.length} rates for ${targetSource} (${liveFetch.sourcesSucceeded}/${liveFetch.sourcesQueried} live sources)`,
         nowShort
       )
   );
 
   await db.batch(stmts);
-  return { updatedCount: ratesRes.results.length, source: targetSource, syncedAt: nowShort };
+  return {
+    updatedCount: ratesRes.results.length,
+    sourcesSucceeded: liveFetch.sourcesSucceeded,
+    sourcesQueried: liveFetch.sourcesQueried,
+    pendingReviewCount,
+    source: targetSource,
+    syncedAt: nowShort,
+  };
 }
 
 partiesRoutes.post('/market-rates/sync', async (c) => {
@@ -202,6 +314,264 @@ partiesRoutes.post('/market-rates/sync', async (c) => {
   });
   const bootstrap = await loadShopBootstrap(c.env.DB, auth.shopId);
   return c.json({ ok: true, ...result, bootstrap }, 200);
+});
+
+partiesRoutes.post('/market-rates/paper-rate', async (c) => {
+  const auth = c.get('auth');
+  const body = await c.req.json<{
+    liveBroiler?: number;
+    natuKodi?: number;
+    liveGoat?: number;
+    muttonBase?: number;
+    district?: string;
+  }>();
+  const db = c.env.DB;
+
+  const [shopRow, ratesRes] = await Promise.all([
+    db.prepare('SELECT city, state, pricing_config_json FROM shops WHERE id = ?').bind(auth.shopId).first<{
+      city: string;
+      state: string;
+      pricing_config_json?: string;
+    }>(),
+    db
+      .prepare(
+        `SELECT id, category, product, market_ref, shop_retail, shop_wholesale, base_product, yield_ratio, cut_offset
+         FROM market_rates WHERE shop_id = ?`
+      )
+      .bind(auth.shopId)
+      .all<{
+        id: string;
+        category: string;
+        product: string;
+        market_ref: number;
+        shop_retail: number;
+        shop_wholesale: number;
+        base_product: string;
+        yield_ratio: number;
+        cut_offset: number;
+      }>(),
+  ]);
+
+  if (!shopRow) return c.json({ error: 'Shop not found' }, 404);
+  const pricingConfig = parseShopPricingConfig(shopRow.pricing_config_json);
+  const nowShort = formatNowIST();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const targetSource = (body.district || shopRow.city || shopRow.state || 'Mandi Paper Rate').trim();
+
+  const baseOverrides = new Map<string, number>();
+  if (Number(body.liveBroiler) > 0) baseOverrides.set('live broiler chicken', Math.round(Number(body.liveBroiler)));
+  if (Number(body.natuKodi) > 0) baseOverrides.set('country chicken (natu kodi)', Math.round(Number(body.natuKodi)));
+  if (Number(body.liveGoat) > 0) baseOverrides.set('live goat', Math.round(Number(body.liveGoat)));
+  if (Number(body.muttonBase) > 0) baseOverrides.set('mutton curry cut', Math.round(Number(body.muttonBase)));
+
+  const resolvedMap = new Map<string, number>();
+  for (const r of ratesRes.results) {
+    const key = r.product.trim().toLowerCase();
+    resolvedMap.set(key, baseOverrides.get(key) ?? Number(r.market_ref || 0));
+  }
+
+  const stmts: D1PreparedStatement[] = [];
+  let recalculatedCount = 0;
+
+  // Two passes so second-level derivatives (e.g., Mutton Boneless -> Mutton Curry Cut -> Live Goat) resolve cleanly
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const r of ratesRes.results) {
+      const key = r.product.trim().toLowerCase();
+      if (baseOverrides.has(key)) continue;
+      const defaultRule = getDefaultYieldRule(r.product);
+      const effectiveBase = (r.base_product || defaultRule?.baseProduct || '').trim();
+      const effectiveYield = Number(r.yield_ratio) !== 1 ? Number(r.yield_ratio) : defaultRule?.yieldRatio ?? 1;
+      const effectiveOffset = Number(r.cut_offset) !== 0 ? Number(r.cut_offset) : defaultRule?.cutOffset ?? 0;
+
+      if (effectiveBase && resolvedMap.has(effectiveBase.toLowerCase())) {
+        const baseVal = resolvedMap.get(effectiveBase.toLowerCase())!;
+        if (baseVal > 0) {
+          resolvedMap.set(key, deriveYieldPrice(baseVal, effectiveYield, effectiveOffset));
+        }
+      }
+    }
+  }
+
+  for (const r of ratesRes.results) {
+    const key = r.product.trim().toLowerCase();
+    const oldRef = Number(r.market_ref || 0);
+    const nextRef = resolvedMap.get(key) ?? oldRef;
+    const isDirectPaper = baseOverrides.has(key);
+    const defaultRule = getDefaultYieldRule(r.product);
+    const effectiveBase = (r.base_product || defaultRule?.baseProduct || '').trim();
+    const effectiveYield = Number(r.yield_ratio) !== 1 ? Number(r.yield_ratio) : defaultRule?.yieldRatio ?? 1;
+    const effectiveOffset = Number(r.cut_offset) !== 0 ? Number(r.cut_offset) : defaultRule?.cutOffset ?? 0;
+
+    if (!isDirectPaper && nextRef === oldRef) continue;
+    recalculatedCount += 1;
+
+    const diff = Math.round(nextRef - oldRef);
+    const delta = diff === 0 ? '0' : `${diff > 0 ? '+' : '-'}₹${Math.abs(diff)}`;
+    const confidence = isDirectPaper ? 'Paper Rate' : 'Yield Derived';
+    const dataStatus = isDirectPaper ? 'Paper Rate' : 'Yield Model';
+
+    const autoApplied = pricingConfig.autoApplyPos;
+    const nextPending = autoApplied ? 0 : 1;
+    const nextRetail = autoApplied ? Math.max(1, Math.round(nextRef + pricingConfig.retailMarkup)) : Number(r.shop_retail);
+    const nextWholesale = autoApplied
+      ? Math.max(1, Math.round(nextRef + pricingConfig.wholesaleMarkup))
+      : Number(r.shop_wholesale);
+
+    stmts.push(
+      db
+        .prepare(
+          `UPDATE market_rates
+           SET prev_ref = ?, market_ref = ?, delta = ?, source = ?, data_status = ?, confidence = ?, source_date = ?, synced_at = ?,
+               pending_pos_review = ?, shop_retail = ?, shop_wholesale = ?, base_product = ?, yield_ratio = ?, cut_offset = ?
+           WHERE shop_id = ? AND id = ?`
+        )
+        .bind(
+          oldRef,
+          nextRef,
+          delta,
+          targetSource,
+          dataStatus,
+          confidence,
+          todayIso,
+          nowShort,
+          nextPending,
+          nextRetail,
+          nextWholesale,
+          effectiveBase,
+          effectiveYield,
+          effectiveOffset,
+          auth.shopId,
+          r.id
+        )
+    );
+
+    if (autoApplied) {
+      stmts.push(
+        db
+          .prepare('UPDATE catalog_items SET retail = ?, wholesale = ? WHERE shop_id = ? AND LOWER(name) = LOWER(?)')
+          .bind(nextRetail, nextWholesale, auth.shopId, r.product)
+      );
+    }
+  }
+
+  stmts.push(
+    db
+      .prepare('INSERT INTO activity_logs (shop_id, id, actor, action, time) VALUES (?, ?, ?, ?, ?)')
+      .bind(
+        auth.shopId,
+        uid('log'),
+        `${auth.name} (${auth.role})`,
+        `applied morning paper-rate override (${recalculatedCount} cuts recalculated)`,
+        nowShort
+      )
+  );
+
+  await db.batch(stmts);
+  const bootstrap = await loadShopBootstrap(db, auth.shopId);
+  return c.json({ ok: true, recalculatedCount, bootstrap }, 200);
+});
+
+partiesRoutes.put('/market-rates/yield-config', async (c) => {
+  const auth = c.get('auth');
+  const body = await c.req.json<{
+    pricingConfig?: { autoApplyPos?: boolean; retailMarkup?: number; wholesaleMarkup?: number };
+    rules?: Array<{ id: string; baseProduct: string; yieldRatio: number; cutOffset: number }>;
+  }>();
+  const db = c.env.DB;
+  const stmts: D1PreparedStatement[] = [];
+
+  if (body.pricingConfig) {
+    const cleanConfig = {
+      autoApplyPos: Boolean(body.pricingConfig.autoApplyPos),
+      retailMarkup: Number(body.pricingConfig.retailMarkup || 0),
+      wholesaleMarkup: Number(body.pricingConfig.wholesaleMarkup ?? -15),
+    };
+    stmts.push(
+      db
+        .prepare('UPDATE shops SET pricing_config_json = ? WHERE id = ?')
+        .bind(JSON.stringify(cleanConfig), auth.shopId)
+    );
+  }
+
+  if (Array.isArray(body.rules)) {
+    for (const rule of body.rules) {
+      stmts.push(
+        db
+          .prepare(
+            'UPDATE market_rates SET base_product = ?, yield_ratio = ?, cut_offset = ? WHERE shop_id = ? AND id = ?'
+          )
+          .bind(
+            String(rule.baseProduct || '').trim(),
+            Math.max(0.1, Math.min(10, Number(rule.yieldRatio || 1))),
+            Number(rule.cutOffset || 0),
+            auth.shopId,
+            rule.id
+          )
+      );
+    }
+  }
+
+  if (stmts.length > 0) {
+    await db.batch(stmts);
+  }
+  const bootstrap = await loadShopBootstrap(db, auth.shopId);
+  return c.json({ ok: true, bootstrap }, 200);
+});
+
+partiesRoutes.post('/market-rates/approve-pos', async (c) => {
+  const auth = c.get('auth');
+  const body = await c.req.json<{ retailMarkup?: number; wholesaleMarkup?: number; ids?: string[] }>().catch(() => ({} as { retailMarkup?: number; wholesaleMarkup?: number; ids?: string[] }));
+  const db = c.env.DB;
+
+  const [shopRow, ratesRes] = await Promise.all([
+    db.prepare('SELECT pricing_config_json FROM shops WHERE id = ?').bind(auth.shopId).first<{ pricing_config_json?: string }>(),
+    db.prepare('SELECT id, product, market_ref, pending_pos_review FROM market_rates WHERE shop_id = ?').bind(auth.shopId).all<{
+      id: string;
+      product: string;
+      market_ref: number;
+      pending_pos_review: number;
+    }>(),
+  ]);
+
+  const savedConfig = parseShopPricingConfig(shopRow?.pricing_config_json);
+  const rAdd = body.retailMarkup !== undefined ? Number(body.retailMarkup) : savedConfig.retailMarkup;
+  const wAdd = body.wholesaleMarkup !== undefined ? Number(body.wholesaleMarkup) : savedConfig.wholesaleMarkup;
+  const idSet = Array.isArray(body.ids) && body.ids.length > 0 ? new Set(body.ids) : null;
+
+  const targets = ratesRes.results.filter((r) => (idSet ? idSet.has(r.id) : r.pending_pos_review === 1));
+  const nowShort = formatNowIST();
+  const stmts: D1PreparedStatement[] = [];
+
+  for (const r of targets) {
+    const nextRetail = Math.max(1, Math.round(Number(r.market_ref || 0) + rAdd));
+    const nextWholesale = Math.max(1, Math.round(Number(r.market_ref || 0) + wAdd));
+    stmts.push(
+      db
+        .prepare('UPDATE market_rates SET shop_retail = ?, shop_wholesale = ?, pending_pos_review = 0 WHERE shop_id = ? AND id = ?')
+        .bind(nextRetail, nextWholesale, auth.shopId, r.id),
+      db
+        .prepare('UPDATE catalog_items SET retail = ?, wholesale = ? WHERE shop_id = ? AND LOWER(name) = LOWER(?)')
+        .bind(nextRetail, nextWholesale, auth.shopId, r.product)
+    );
+  }
+
+  stmts.push(
+    db
+      .prepare('INSERT INTO activity_logs (shop_id, id, actor, action, time) VALUES (?, ?, ?, ?, ?)')
+      .bind(
+        auth.shopId,
+        uid('log'),
+        `${auth.name} (${auth.role})`,
+        `approved & pushed ${targets.length} market rates to POS`,
+        nowShort
+      )
+  );
+
+  if (stmts.length > 0) {
+    await db.batch(stmts);
+  }
+  const bootstrap = await loadShopBootstrap(db, auth.shopId);
+  return c.json({ ok: true, approvedCount: targets.length, bootstrap }, 200);
 });
 
 const addCustomerRoute = createRoute({
