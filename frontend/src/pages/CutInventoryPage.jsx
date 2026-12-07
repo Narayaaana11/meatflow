@@ -128,7 +128,97 @@ export default function CutInventoryPage() {
           </div>
         </div>
 
-        <div className="bg-surface border border-border rounded overflow-x-auto">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden flex flex-col gap-sm">
+          {filtered.map((row) => {
+            const isLow = row.available <= row.reorder;
+            const catSku = allCatalog.find((ci) => ci.name.toLowerCase() === row.product.toLowerCase());
+            return (
+              <div key={row.id} className="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+                <div className="flex items-start justify-between gap-sm">
+                  <div className="flex items-center gap-sm min-w-0">
+                    {row.image && (
+                      <img
+                        src={row.image}
+                        alt={row.product}
+                        className="w-9 h-9 rounded-xs object-cover border border-border shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-medium text-on-surface truncate">{row.product}</p>
+                      <p className="text-label-sm text-on-surface-muted tabular-nums">
+                        Available: <strong className={isLow ? 'text-on-warning-soft' : 'text-on-surface'}>{row.available.toFixed(2)} kg</strong>
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-sm py-xs rounded-full text-label-sm shrink-0 ${
+                      isLow ? 'bg-warning-soft text-on-warning-soft' : 'bg-success-soft text-on-success-soft'
+                    }`}
+                  >
+                    {isLow ? 'Low stock' : 'Healthy'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-xs pt-xs border-t border-border text-label-sm tabular-nums">
+                  <div>
+                    <span className="text-on-surface-muted block">Processed</span>
+                    <strong className="text-primary">+{row.processed.toFixed(2)} kg</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Sales</span>
+                    <strong>{row.sales.toFixed(2)} kg</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Reorder</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReorderTarget(row);
+                        setReorderVal(row.reorder);
+                      }}
+                      className="font-medium underline decoration-dotted text-primary"
+                    >
+                      {row.reorder.toFixed(2)} kg
+                    </button>
+                  </div>
+                </div>
+                {hasPermission('prices') && catSku && (
+                  <div className="flex items-center justify-end gap-xs pt-xs border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingSku({
+                          id: catSku.id,
+                          name: catSku.name,
+                          retail: catSku.retail,
+                          wholesale: catSku.wholesale,
+                          bulk: catSku.bulk ?? catSku.wholesale,
+                          stockKg: catSku.stockKg,
+                        })
+                      }
+                      className="px-sm py-xs rounded-xs border border-border text-label-sm font-label inline-flex items-center gap-xs"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteCatalogItem(catSku.id);
+                      }}
+                      className="px-sm py-xs rounded-xs border border-border text-danger text-label-sm font-label inline-flex items-center gap-xs"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block bg-surface border border-border rounded overflow-x-auto">
           <table className="w-full text-left border-collapse text-body-sm">
             <thead className="bg-surface-muted border-b border-border">
               <tr>

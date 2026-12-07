@@ -93,7 +93,7 @@ export default function ProcessingPage() {
           { matchKey: `${catPrefix} curry cut`, kg: Number(curryCut) || 0 },
           { matchKey: `${catPrefix} boneless`, kg: Number(boneless) || 0 },
           { matchKey: isMutton ? `${catPrefix} ribs` : `${catPrefix} legs`, kg: Number(legsWings) || 0 },
-          ...(Number(liver) > 0 ? [{ matchKey: `${catPrefix} liver`, kg: Number(liver) || 0 }] : []),
+          ...(Number(liver) > 0 ? [{ matchKey: 'liver', kg: Number(liver) || 0 }] : []),
         ],
         yieldPct,
       });
