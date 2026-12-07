@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BASE } from '../api/client';
 import AppShell from '../components/AppShell';
 import BrandLogo from '../components/BrandLogo';
 import CustomSelect from '../components/CustomSelect';
@@ -392,7 +393,7 @@ export default function SettingsPage() {
                         {upiTestResult.sandboxSimulated ? ' [Sandbox Simulation]' : ''}
                       </span>
                       <span className="font-mono text-mono-sm break-all">
-                        Webhook Endpoint: {window.location.origin}
+                        Webhook Endpoint: {API_BASE || window.location.origin}
                         {upiTestResult.webhookPath}
                       </span>
                     </div>

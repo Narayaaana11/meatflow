@@ -1,5 +1,5 @@
 const TOKEN_STORAGE_KEY = 'meatflow_auth_tokens_v1';
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 let refreshPromise = null;
 let onAuthFailureCallback = null;

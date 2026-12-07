@@ -138,14 +138,43 @@ function sharedThermalCss(widthMm, is58) {
 
 function openThermalPrintWindow(html) {
   const win = window.open('', '_blank', 'width=400,height=680');
-  if (!win) {
-    window.print();
+  if (win) {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    return true;
+  }
+
+  // Fallback for async auto-print (e.g. 2s UPI poll) when popups are blocked: print via hidden iframe
+  try {
+    const existing = document.getElementById('meatflow-thermal-print-frame');
+    if (existing) existing.remove();
+    const iframe = document.createElement('iframe');
+    iframe.id = 'meatflow-thermal-print-frame';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return false;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    window.setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        // ignore
+      }
+    }, 250);
+    return true;
+  } catch {
     return false;
   }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
 }
 
 export async function printPrePaymentQrSlip({ shop, intent, qrDataUrl }) {
