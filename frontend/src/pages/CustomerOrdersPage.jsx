@@ -1,16 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CustomSelect from '../components/CustomSelect';
 import { formatINR, formatTodayIST, useMeatFlow } from '../context/MeatFlowContext';
 
 export default function CustomerOrdersPage() {
-  const { customerOrders, createCustomerOrder, updateCustomerOrderStatus, customers, setPosPreload } = useMeatFlow();
+  const {
+    customerOrders,
+    catalog,
+    createCustomerOrder,
+    updateCustomerOrderStatus,
+    customers,
+    setPosPreload,
+    showToast,
+  } = useMeatFlow();
   const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const navigate = useNavigate();
+
+  const allCatalogItems = useMemo(
+    () => [
+      ...(catalog.chicken || []),
+      ...(catalog.mutton || []),
+      ...(catalog.seafood || []),
+      ...(catalog.pork || []),
+      ...(catalog.beef || []),
+      ...(catalog.other || []),
+    ],
+    [catalog]
+  );
+
+  const [quickCutName, setQuickCutName] = useState(allCatalogItems[0]?.name || '');
+  const [quickCutKg, setQuickCutKg] = useState(5);
 
   const [newOrder, setNewOrder] = useState({
     customer: customers[0]?.name || '',
@@ -27,7 +51,41 @@ export default function CustomerOrdersPage() {
     }
   }, [customers, newOrder.customer]);
 
-  const filtered = customerOrders.filter((o) => filter === 'All' || o.type === filter);
+  useEffect(() => {
+    if (!quickCutName && allCatalogItems[0]?.name) {
+      setQuickCutName(allCatalogItems[0].name);
+    }
+  }, [allCatalogItems, quickCutName]);
+
+  const q = search.trim().toLowerCase();
+  const filtered = customerOrders.filter((o) => {
+    const matchesTab = filter === 'All' || o.type === filter;
+    if (!matchesTab) return false;
+    if (!q) return true;
+    return (
+      String(o.id || '').toLowerCase().includes(q) ||
+      String(o.customer || '').toLowerCase().includes(q) ||
+      String(o.summary || o.items || '').toLowerCase().includes(q)
+    );
+  });
+
+  const activeOrders = customerOrders.filter((o) => o.status !== 'Completed' && o.status !== 'Cancelled');
+  const readyCount = customerOrders.filter((o) => o.status === 'Ready').length;
+  const totalReceivable = activeOrders.reduce((acc, o) => acc + Number(o.balance || 0), 0);
+
+  const handleAddCutToOrder = () => {
+    const item = allCatalogItems.find((c) => c.name === quickCutName);
+    const kg = Number(quickCutKg) || 0;
+    if (!item || kg <= 0) return;
+    const rate = Number(item.wholesale || item.retail || 0);
+    const lineCost = Math.round(kg * rate);
+    const snippet = `${item.name} (${kg} ${item.unit === 'tray' ? 'tray' : 'kg'})`;
+    setNewOrder((prev) => ({
+      ...prev,
+      items: prev.items.trim() ? `${prev.items.trim()}, ${snippet}` : snippet,
+      total: Math.max(0, Number(prev.total || 0) + lineCost),
+    }));
+  };
 
   const badgeClass = (status) => {
     if (status === 'Ready' || status === 'Completed') return 'bg-success-soft text-on-success-soft';
@@ -63,7 +121,7 @@ export default function CustomerOrdersPage() {
               Manage advance hotel, catering, and scheduled pickup orders without duplicate billing
             </p>
           </div>
-          <div className="flex flex-wrap gap-xs p-xs rounded-sm bg-surface-muted border border-border">
+          <div className="flex flex-wrap gap-xs p-xs rounded-sm bg-surface-muted border border-border self-start">
             {['All', 'Advance & Bulk', 'Pickup', 'Delivery'].map((tab) => (
               <button
                 key={tab}
@@ -81,7 +139,97 @@ export default function CustomerOrdersPage() {
           </div>
         </div>
 
-        <div className="bg-surface border border-border rounded overflow-x-auto">
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-md">
+          <div className="bg-surface border border-border rounded p-lg">
+            <span className="text-label-md text-on-surface-muted">Total Orders</span>
+            <p className="font-display text-display-sm text-on-surface tabular-nums mt-xs">{customerOrders.length}</p>
+          </div>
+          <div className="bg-surface border border-border rounded p-lg">
+            <span className="text-label-md text-on-surface-muted">Active / Open</span>
+            <p className="font-display text-display-sm text-primary tabular-nums mt-xs">{activeOrders.length}</p>
+          </div>
+          <div className="bg-surface border border-border rounded p-lg">
+            <span className="text-label-md text-on-surface-muted">Ready for Pickup</span>
+            <p className="font-display text-display-sm text-success tabular-nums mt-xs">{readyCount}</p>
+          </div>
+          <div className="bg-surface border border-border rounded p-lg">
+            <span className="text-label-md text-on-surface-muted">Balance Receivable</span>
+            <p className="font-display text-display-sm text-on-warning-soft tabular-nums mt-xs">
+              {formatINR(totalReceivable)}
+            </p>
+          </div>
+        </section>
+
+        <div className="relative flex items-center max-w-md">
+          <Search className="w-4 h-4 text-on-surface-muted absolute left-md pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search order ID, hotel/customer, or cuts..."
+            className="w-full pl-2xl pr-md py-sm rounded-sm border border-border bg-surface text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden flex flex-col gap-sm">
+          {filtered.length === 0 ? (
+            <div className="bg-surface border border-border rounded p-xl text-center flex flex-col items-center gap-sm">
+              <p className="text-body-sm text-on-surface-muted">
+                No customer or bulk orders yet. Create an advance hotel, catering, or pickup order.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="px-md py-xs rounded-sm bg-primary text-on-primary text-label-md font-label"
+              >
+                + New Bulk / Advance Order
+              </button>
+            </div>
+          ) : (
+            filtered.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setActiveOrder(o)}
+                className="text-left bg-surface border border-border rounded p-md flex flex-col gap-sm hover:border-primary"
+              >
+                <div className="flex items-start justify-between gap-sm">
+                  <div className="min-w-0">
+                    <span className="font-mono text-mono-sm text-primary">{o.id}</span>
+                    <p className="font-medium text-on-surface truncate">{o.customer}</p>
+                    <p className="text-body-sm text-on-surface-muted line-clamp-2">{o.summary}</p>
+                  </div>
+                  <span className={`px-sm py-xs rounded-full text-label-sm shrink-0 ${badgeClass(o.status)}`}>
+                    {o.status}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-xs pt-xs border-t border-border text-label-sm tabular-nums">
+                  <div>
+                    <span className="text-on-surface-muted block">Total</span>
+                    <strong>{formatINR(o.total)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Advance</span>
+                    <strong className="text-success">{formatINR(o.advance)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted block">Balance</span>
+                    <strong className="text-on-warning-soft">{formatINR(o.balance)}</strong>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-label-sm text-on-surface-muted pt-xs border-t border-border">
+                  <span>{o.schedule}</span>
+                  <span className="text-primary font-label">
+                    {o.status === 'Ready' ? 'Convert to POS →' : 'Manage →'}
+                  </span>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block bg-surface border border-border rounded overflow-x-auto">
           <table className="w-full text-left border-collapse text-body-sm">
             <thead className="bg-surface-muted border-b border-border">
               <tr>
@@ -97,29 +245,37 @@ export default function CustomerOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
-              {filtered.map((o) => (
-                <tr
-                  key={o.id}
-                  onClick={() => setActiveOrder(o)}
-                  className="cursor-pointer hover:bg-surface-muted"
-                >
-                  <td className="px-md py-md font-mono text-mono-sm text-primary">{o.id}</td>
-                  <td className="px-md py-md font-medium">{o.customer}</td>
-                  <td className="px-md py-md">{o.summary}</td>
-                  <td className="px-md py-md text-right font-medium">{formatINR(o.total)}</td>
-                  <td className="px-md py-md text-right text-on-success-soft">{formatINR(o.advance)}</td>
-                  <td className="px-md py-md text-right text-on-warning-soft">{formatINR(o.balance)}</td>
-                  <td className="px-md py-md">{o.schedule}</td>
-                  <td className="px-md py-md">
-                    <span className={`px-sm py-xs rounded-full text-label-sm ${badgeClass(o.status)}`}>
-                      {o.status}
-                    </span>
-                  </td>
-                  <td className="px-md py-md text-right text-primary font-label">
-                    {o.status === 'Ready' ? 'Convert to POS' : 'View'}
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-lg py-xl text-center text-body-sm text-on-surface-muted">
+                    No customer or bulk orders found. Click <strong>+ New Bulk / Advance Order</strong> to add one.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((o) => (
+                  <tr
+                    key={o.id}
+                    onClick={() => setActiveOrder(o)}
+                    className="cursor-pointer hover:bg-surface-muted"
+                  >
+                    <td className="px-md py-md font-mono text-mono-sm text-primary">{o.id}</td>
+                    <td className="px-md py-md font-medium">{o.customer}</td>
+                    <td className="px-md py-md">{o.summary}</td>
+                    <td className="px-md py-md text-right font-medium">{formatINR(o.total)}</td>
+                    <td className="px-md py-md text-right text-on-success-soft">{formatINR(o.advance)}</td>
+                    <td className="px-md py-md text-right text-on-warning-soft">{formatINR(o.balance)}</td>
+                    <td className="px-md py-md">{o.schedule}</td>
+                    <td className="px-md py-md">
+                      <span className={`px-sm py-xs rounded-full text-label-sm ${badgeClass(o.status)}`}>
+                        {o.status}
+                      </span>
+                    </td>
+                    <td className="px-md py-md text-right text-primary font-label whitespace-nowrap">
+                      {o.status === 'Ready' ? 'Convert to POS' : 'View'}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -181,13 +337,26 @@ export default function CustomerOrdersPage() {
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleConvertToPos(activeOrder)}
-                    className="w-full py-md px-lg rounded-sm bg-primary text-center text-on-primary text-label-lg font-label hover:bg-primary-dark"
-                  >
-                    Convert to POS Invoice (No Duplicate Stock Deduction)
-                  </button>
+                  {Number(activeOrder.balance || 0) > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleConvertToPos(activeOrder)}
+                      className="w-full py-md px-lg rounded-sm bg-primary text-center text-on-primary text-label-lg font-label hover:bg-primary-dark"
+                    >
+                      Convert to POS Invoice ({formatINR(activeOrder.balance)} due)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await updateCustomerOrderStatus(activeOrder.id, 'Completed');
+                        setActiveOrder((prev) => (prev ? { ...prev, status: 'Completed' } : null));
+                      }}
+                      className="w-full py-md px-lg rounded-sm bg-success text-center text-on-primary text-label-lg font-label hover:opacity-90"
+                    >
+                      Mark Completed (Fully Paid)
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -236,10 +405,47 @@ export default function CustomerOrdersPage() {
                   />
                 )}
               </label>
+              {allCatalogItems.length > 0 && (
+                <div className="sm:col-span-2 p-sm rounded-sm bg-background border border-border flex flex-col gap-xs">
+                  <span className="text-label-sm text-on-surface-muted">Quick Add Cut from Catalog (auto-calculates total)</span>
+                  <div className="flex flex-col sm:flex-row gap-xs">
+                    <CustomSelect
+                      searchable
+                      searchPlaceholder="Search cut..."
+                      className="flex-1"
+                      value={quickCutName}
+                      onChange={(val) => setQuickCutName(val)}
+                      options={allCatalogItems.map((c) => ({
+                        value: c.name,
+                        label: `${c.name} (₹${c.wholesale || c.retail}/${c.unit === 'tray' ? 'tray' : 'kg'})`,
+                      }))}
+                    />
+                    <div className="flex gap-xs">
+                      <input
+                        type="number"
+                        min="0.5"
+                        step="0.5"
+                        value={quickCutKg}
+                        onChange={(e) => setQuickCutKg(e.target.value)}
+                        className="w-20 px-sm py-xs rounded-sm border border-border bg-surface text-right tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCutToOrder}
+                        className="px-md py-xs rounded-sm bg-primary-soft text-on-primary-soft text-label-md font-label inline-flex items-center gap-xs shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               <label className="flex flex-col gap-xs sm:col-span-2">
                 <span className="text-label-md text-on-surface">Products &amp; Cuts</span>
                 <input
                   type="text"
+                  placeholder="e.g. Chicken Curry Cut (20 kg), Boneless (5 kg)"
                   value={newOrder.items}
                   onChange={(e) => setNewOrder({ ...newOrder, items: e.target.value })}
                   className="px-md py-sm rounded-sm border border-border"
@@ -284,6 +490,12 @@ export default function CustomerOrdersPage() {
                   className="px-md py-sm rounded-sm border border-border tabular-nums"
                 />
               </label>
+              <div className="sm:col-span-2 p-sm rounded-sm bg-background border border-border flex items-center justify-between text-body-sm">
+                <span className="text-on-surface-muted">Remaining Balance Due on Pickup/Delivery</span>
+                <strong className="text-primary tabular-nums">
+                  {formatINR(Math.max(0, Number(newOrder.total || 0) - Number(newOrder.advance || 0)))}
+                </strong>
+              </div>
             </div>
             <div className="flex justify-end gap-sm pt-sm border-t border-border">
               <button

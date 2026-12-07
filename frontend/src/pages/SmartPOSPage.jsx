@@ -283,6 +283,7 @@ function DesktopSmartPOSPage() {
           notes,
           customerName: selectedCustomer,
           grandTotal,
+          linkedOrderId,
         };
         setPendingUpiBills((prev) => [...prev, pendingBill]);
         setActiveUpiModal(pendingBill);

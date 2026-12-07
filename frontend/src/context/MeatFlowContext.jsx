@@ -629,6 +629,17 @@ export function MeatFlowProvider({ children }) {
       setExpiredUpiBills((prev) => prev.filter((b) => b.intent.id !== intentId));
       setRecentPaidBills((prev) => [receiptSnapshot, ...prev.filter((b) => b.intentId !== intentId)].slice(0, 15));
 
+      if (billSnapshot?.linkedOrderId) {
+        apiRequest(`/api/v1/customer-orders/${billSnapshot.linkedOrderId}/status`, {
+          method: 'PATCH',
+          body: { status: 'Completed' },
+        })
+          .then((orderRes) => {
+            if (orderRes?.bootstrap) applyBootstrap(orderRes.bootstrap);
+          })
+          .catch(() => {});
+      }
+
       if (activeShop.autoPrintUpi !== false) {
         await printThermalReceipt(receiptSnapshot);
       }
