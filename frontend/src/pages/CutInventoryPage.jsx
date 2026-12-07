@@ -1,0 +1,544 @@
+import { useEffect, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+import AppShell from '../components/AppShell';
+import { isCategoryEnabled, useMeatFlow } from '../context/MeatFlowContext';
+
+export default function CutInventoryPage() {
+  const {
+    shop,
+    catalog,
+    cutInventory,
+    recordStockAdjustment,
+    createCatalogItem,
+    updateCatalogItem,
+    deleteCatalogItem,
+    updateCutReorder,
+    hasPermission,
+  } = useMeatFlow();
+  const [filter, setFilter] = useState('All Cuts');
+  const [adjOpen, setAdjOpen] = useState(false);
+  const [adjProduct, setAdjProduct] = useState(cutInventory[0]?.product || '');
+  const [adjDelta, setAdjDelta] = useState(-0.5);
+  const [adjReason, setAdjReason] = useState('');
+  const [addSkuOpen, setAddSkuOpen] = useState(false);
+  const [editingSku, setEditingSku] = useState(null);
+  const [reorderTarget, setReorderTarget] = useState(null);
+  const [reorderVal, setReorderVal] = useState(5);
+  const [skuForm, setSkuForm] = useState({
+    name: '',
+    categoryKey: 'chicken',
+    retail: 320,
+    wholesale: 295,
+    bulk: 280,
+    stockKg: 10,
+    reorder: 5,
+    unit: '',
+  });
+
+  useEffect(() => {
+    if (cutInventory.length > 0 && !cutInventory.some((c) => c.product === adjProduct)) {
+      setAdjProduct(cutInventory[0].product);
+    }
+  }, [cutInventory, adjProduct]);
+
+  const allCatalog = [
+    ...(catalog.chicken || []),
+    ...(catalog.mutton || []),
+    ...(catalog.seafood || []),
+    ...(catalog.pork || []),
+    ...(catalog.beef || []),
+    ...(catalog.other || []),
+  ];
+
+  const requireReason = shop.rules?.requireAdjustmentReason !== false;
+
+  const enabledTabs = [
+    'All Cuts',
+    ...['Chicken', 'Mutton', 'Seafood', 'Pork', 'Beef', 'Other'].filter(
+      (c) => c === 'Other' ? cutInventory.some((r) => r.category === 'Other') : isCategoryEnabled(shop.categories, c)
+    ),
+  ];
+  const filtered = cutInventory.filter(
+    (row) =>
+      (row.category === 'Other' || isCategoryEnabled(shop.categories, row.category)) &&
+      (filter === 'All Cuts' || row.category === filter)
+  );
+
+  const handleSaveAdjustment = async () => {
+    if (!adjProduct || (requireReason && !adjReason.trim())) return;
+    await recordStockAdjustment({
+      product: adjProduct,
+      deltaKg: Number(adjDelta) || 0,
+      reason: adjReason.trim() || 'Manual stock adjustment',
+    });
+    setAdjReason('');
+    setAdjOpen(false);
+  };
+
+  return (
+    <AppShell
+      title="Cut-Wise Inventory"
+      headerRight={
+        <div className="flex gap-sm">
+          {hasPermission('prices') && (
+            <button
+              type="button"
+              onClick={() => setAddSkuOpen(true)}
+              className="px-md py-xs rounded-sm border border-border bg-surface text-label-md font-label hover:bg-surface-muted"
+            >
+              + Add Cut / SKU
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setAdjOpen(true)}
+            className="px-md py-xs rounded-sm bg-primary text-on-primary text-label-md font-label hover:bg-primary-dark"
+          >
+            Record stock adjustment
+          </button>
+        </div>
+      }
+    >
+      <main className="flex-1 p-lg lg:p-xl max-w-[1440px] w-full mx-auto flex flex-col gap-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+          <div>
+            <h1 className="font-headline text-headline-lg text-on-surface">
+              Cut-Wise Inventory &amp; Stock Ledger
+            </h1>
+            <p className="text-body-sm text-on-surface-muted">
+              Every quantity is reconciled from opening stock, processing batches, purchases, sales, and wastage
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-xs p-xs rounded-sm bg-surface-muted border border-border">
+            {enabledTabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilter(tab)}
+                className={
+                  filter === tab
+                    ? 'px-md py-xs rounded-xs bg-surface text-on-surface text-label-md font-label shadow-sm'
+                    : 'px-md py-xs rounded-xs text-on-surface-muted text-label-md font-label hover:text-on-surface'
+                }
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-surface border border-border rounded overflow-x-auto">
+          <table className="w-full text-left border-collapse text-body-sm">
+            <thead className="bg-surface-muted border-b border-border">
+              <tr>
+                <th className="px-md py-md text-label-md text-on-surface-muted">Product</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Opening</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Purchased</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Processed (+)</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Sales (-)</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Wastage</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Adjustments</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Available</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted text-right">Reorder</th>
+                <th className="px-md py-md text-label-md text-on-surface-muted">Status</th>
+                {hasPermission('prices') && (
+                  <th className="px-md py-md text-label-md text-on-surface-muted text-right">SKU</th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border tabular-nums">
+              {filtered.map((row) => {
+                const isLow = row.available <= row.reorder;
+                const catSku = allCatalog.find((ci) => ci.name.toLowerCase() === row.product.toLowerCase());
+                return (
+                  <tr key={row.id} className="hover:bg-surface-muted">
+                    <td className="px-md py-md font-medium">
+                      <div className="flex items-center gap-sm">
+                        {row.image && (
+                          <img
+                            src={row.image}
+                            alt={row.product}
+                            className="w-8 h-8 rounded-xs object-cover border border-border shrink-0"
+                          />
+                        )}
+                        <span>{row.product}</span>
+                      </div>
+                    </td>
+                    <td className="px-md py-md text-right">{row.opening.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right">{row.purchased.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right text-primary">+{row.processed.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right">{row.sales.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right">{row.wastage.toFixed(2)} kg</td>
+                    <td className="px-md py-md text-right">{row.adjustments.toFixed(2)} kg</td>
+                    <td
+                      className={`px-md py-md text-right font-headline ${
+                        isLow ? 'text-on-warning-soft' : 'text-on-surface'
+                      }`}
+                    >
+                      {row.available.toFixed(2)} kg
+                    </td>
+                    <td className="px-md py-md text-right text-on-surface-muted">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReorderTarget(row);
+                          setReorderVal(row.reorder);
+                        }}
+                        className="hover:text-primary underline decoration-dotted"
+                        title="Click to edit reorder level"
+                      >
+                        {row.reorder.toFixed(2)} kg
+                      </button>
+                    </td>
+                    <td className="px-md py-md">
+                      <span
+                        className={`px-sm py-xs rounded-full text-label-sm ${
+                          isLow
+                            ? 'bg-warning-soft text-on-warning-soft'
+                            : 'bg-success-soft text-on-success-soft'
+                        }`}
+                      >
+                        {isLow ? 'Low stock' : 'Healthy'}
+                      </span>
+                    </td>
+                    {hasPermission('prices') && (
+                      <td className="px-md py-md text-right">
+                        {catSku && (
+                          <div className="inline-flex items-center gap-xs">
+                            <button
+                              type="button"
+                              aria-label={`Edit ${row.product}`}
+                              onClick={() =>
+                                setEditingSku({
+                                  id: catSku.id,
+                                  name: catSku.name,
+                                  retail: catSku.retail,
+                                  wholesale: catSku.wholesale,
+                                  bulk: catSku.bulk ?? catSku.wholesale,
+                                  stockKg: catSku.stockKg,
+                                })
+                              }
+                              className="p-xs rounded-xs text-on-surface-muted hover:text-primary hover:bg-surface-muted"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${row.product}`}
+                              onClick={async () => {
+                                await deleteCatalogItem(catSku.id);
+                              }}
+                              className="p-xs rounded-xs text-on-surface-muted hover:text-danger hover:bg-danger-soft"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      {/* Add Product / Cut SKU Modal */}
+      {addSkuOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+            <h2 className="font-headline text-headline-md text-on-surface">Add New Meat Cut / SKU</h2>
+            <input
+              type="text"
+              placeholder="Cut name (e.g. Chicken Drumstick Boneless)"
+              value={skuForm.name}
+              onChange={(e) => setSkuForm({ ...skuForm, name: e.target.value })}
+              className="px-md py-sm rounded-sm border border-border text-body-sm"
+            />
+            <select
+              value={skuForm.categoryKey}
+              onChange={(e) => setSkuForm({ ...skuForm, categoryKey: e.target.value })}
+              className="px-md py-sm rounded-sm border border-border text-body-sm"
+            >
+              <option value="chicken">Chicken</option>
+              <option value="mutton">Mutton</option>
+              <option value="seafood">Seafood</option>
+              <option value="pork">Pork</option>
+              <option value="beef">Beef</option>
+              <option value="other">Other</option>
+            </select>
+            <div className="grid grid-cols-2 gap-sm text-body-sm">
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Retail ₹/kg</span>
+                <input
+                  type="number"
+                  value={skuForm.retail}
+                  onChange={(e) => setSkuForm({ ...skuForm, retail: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Wholesale ₹/kg</span>
+                <input
+                  type="number"
+                  value={skuForm.wholesale}
+                  onChange={(e) => setSkuForm({ ...skuForm, wholesale: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Bulk ₹</span>
+                <input
+                  type="number"
+                  value={skuForm.bulk}
+                  onChange={(e) => setSkuForm({ ...skuForm, bulk: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Unit</span>
+                <select
+                  value={skuForm.unit}
+                  onChange={(e) => setSkuForm({ ...skuForm, unit: e.target.value })}
+                  className="px-md py-sm rounded-sm border border-border"
+                >
+                  <option value="">Weight (kg)</option>
+                  <option value="tray">Tray</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Opening Stock</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={skuForm.stockKg}
+                  onChange={(e) => setSkuForm({ ...skuForm, stockKg: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Reorder Alert</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={skuForm.reorder}
+                  onChange={(e) => setSkuForm({ ...skuForm, reorder: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => setAddSkuOpen(false)}
+                className="px-md py-sm rounded-sm border border-border text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!skuForm.name.trim()}
+                onClick={async () => {
+                  await createCatalogItem({
+                    ...skuForm,
+                    unit: skuForm.unit || undefined,
+                  });
+                  setSkuForm({ ...skuForm, name: '' });
+                  setAddSkuOpen(false);
+                }}
+                className="px-md py-sm rounded-sm bg-primary text-on-primary text-label-md disabled:opacity-50"
+              >
+                Save Cut SKU
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stock Adjustment Modal */}
+      {adjOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+            <h2 className="font-headline text-headline-md text-on-surface">Record Stock Adjustment</h2>
+            <label className="flex flex-col gap-xs">
+              <span className="text-label-md text-on-surface">Product</span>
+              <select
+                value={adjProduct}
+                onChange={(e) => setAdjProduct(e.target.value)}
+                className="px-md py-sm rounded-sm border border-border text-body-sm"
+              >
+                {cutInventory.map((c) => (
+                  <option key={c.id} value={c.product}>
+                    {c.product}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-xs">
+              <span className="text-label-md text-on-surface">Adjustment (kg)</span>
+              <input
+                type="number"
+                step="0.1"
+                value={adjDelta}
+                onChange={(e) => setAdjDelta(parseFloat(e.target.value) || 0)}
+                className="px-md py-sm rounded-sm border border-border text-body-sm tabular-nums"
+              />
+            </label>
+            <label className="flex flex-col gap-xs">
+              <span className="text-label-md text-on-surface">
+                Reason {requireReason ? '(mandatory for audit)' : '(optional)'}
+              </span>
+              <input
+                type="text"
+                value={adjReason}
+                onChange={(e) => setAdjReason(e.target.value)}
+                placeholder="e.g. Chiller trim / spoilage"
+                className="px-md py-sm rounded-sm border border-border text-body-sm"
+              />
+            </label>
+            <div className="flex justify-end gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => setAdjOpen(false)}
+                className="px-md py-sm rounded-sm border border-border text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!adjProduct || (requireReason && !adjReason.trim())}
+                onClick={handleSaveAdjustment}
+                className="px-md py-sm rounded-sm bg-primary text-on-primary text-label-md disabled:opacity-50"
+              >
+                Save adjustment
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit SKU Modal */}
+      {editingSku && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-md p-xl flex flex-col gap-md">
+            <h2 className="font-headline text-headline-md text-on-surface">Edit Cut SKU</h2>
+            <input
+              type="text"
+              value={editingSku.name}
+              onChange={(e) => setEditingSku({ ...editingSku, name: e.target.value })}
+              className="px-md py-sm rounded-sm border border-border text-body-sm"
+            />
+            <div className="grid grid-cols-2 gap-sm text-body-sm">
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Retail ₹</span>
+                <input
+                  type="number"
+                  value={editingSku.retail}
+                  onChange={(e) => setEditingSku({ ...editingSku, retail: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Wholesale ₹</span>
+                <input
+                  type="number"
+                  value={editingSku.wholesale}
+                  onChange={(e) => setEditingSku({ ...editingSku, wholesale: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Bulk ₹</span>
+                <input
+                  type="number"
+                  value={editingSku.bulk}
+                  onChange={(e) => setEditingSku({ ...editingSku, bulk: Number(e.target.value) || 0 })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-xs">
+                <span className="text-label-md">Stock on Hand</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  value={editingSku.stockKg}
+                  onChange={(e) => setEditingSku({ ...editingSku, stockKg: Math.max(0, Number(e.target.value) || 0) })}
+                  className="px-md py-sm rounded-sm border border-border tabular-nums"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => setEditingSku(null)}
+                className="px-md py-sm rounded-sm border border-border text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!editingSku.name.trim()}
+                onClick={async () => {
+                  await updateCatalogItem(editingSku.id, {
+                    name: editingSku.name.trim(),
+                    retail: editingSku.retail,
+                    wholesale: editingSku.wholesale,
+                    bulk: editingSku.bulk,
+                    stockKg: editingSku.stockKg,
+                  });
+                  setEditingSku(null);
+                }}
+                className="px-md py-sm rounded-sm bg-primary text-on-primary text-label-md disabled:opacity-50"
+              >
+                Update SKU
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reorder Threshold Modal */}
+      {reorderTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-background/50 p-lg">
+          <div className="bg-surface border border-border rounded-md w-full max-w-sm p-xl flex flex-col gap-md">
+            <h2 className="font-headline text-headline-md text-on-surface">
+              Reorder Alert · {reorderTarget.product}
+            </h2>
+            <label className="flex flex-col gap-xs">
+              <span className="text-label-md text-on-surface">Threshold (kg)</span>
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                value={reorderVal}
+                onChange={(e) => setReorderVal(Math.max(0, Number(e.target.value) || 0))}
+                className="px-md py-sm rounded-sm border border-border tabular-nums"
+              />
+            </label>
+            <div className="flex justify-end gap-sm pt-sm">
+              <button
+                type="button"
+                onClick={() => setReorderTarget(null)}
+                className="px-md py-sm rounded-sm border border-border text-label-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await updateCutReorder(reorderTarget.id, { reorder: Math.max(0, Number(reorderVal) || 0) });
+                  setReorderTarget(null);
+                }}
+                className="px-md py-sm rounded-sm bg-primary text-on-primary text-label-md"
+              >
+                Save Threshold
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

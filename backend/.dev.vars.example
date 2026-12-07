@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local wrangler dev; use `wrangler secret put JWT_SECRET` for production
+JWT_SECRET=replace-with-a-long-random-secret

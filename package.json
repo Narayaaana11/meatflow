@@ -1,0 +1,19 @@
+{
+  "name": "meatflow-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev:local",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "test": "cd backend && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^0.19.0",
+    "dotenv": "^17.3.1",
+    "hono": "^4.7.0",
+    "mongodb": "^7.1.0",
+    "zod": "^3.24.2"
+  }
+}

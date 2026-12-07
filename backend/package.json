@@ -1,0 +1,30 @@
+{
+  "name": "@meatflow/backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "dev:local": "node scripts/run-local.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply meatflow-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply meatflow-db --remote",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^0.19.0",
+    "dotenv": "^18.0.10",
+    "hono": "^4.7.0",
+    "mongodb": "^7.10.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^26.6.11",
+    "mongodb-memory-server": "^11.4.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "wrangler": "^4.10.0"
+  }
+}
